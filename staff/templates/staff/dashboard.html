@@ -35,13 +35,17 @@
       <p style="font-size:10px;color:var(--text-muted);margin:6px 0 0;text-align:center">Location updates automatically, cannot be edited</p>
     </div>
 
-    <div style="display:flex;gap:10px;margin-bottom:14px">
-      <button id="checkInBtn" data-checked-in="{{ has_checked_in|yesno:'true,false' }}" data-checked-out="{{ has_checked_out|yesno:'true,false' }}" style="flex:1;background:#2FBF8F;color:#0B2E1F;border:none;padding:14px;border-radius:12px;font-size:13px;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:4px">
+    <div id="attendanceActions" style="display:{% if has_checked_in and has_checked_out %}none{% else %}flex{% endif %};gap:10px;margin-bottom:14px">
+      <button id="checkInBtn" data-checked-in="{{ has_checked_in|yesno:'true,false' }}" data-checked-out="{{ has_checked_out|yesno:'true,false' }}" style="flex:1;background:{% if has_checked_in %}var(--fill-secondary){% else %}#2FBF8F{% endif %};color:{% if has_checked_in %}var(--text-secondary){% else %}#0B2E1F{% endif %};border:none;padding:14px;border-radius:12px;font-size:13px;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:4px{% if has_checked_in %};opacity:0.5;cursor:not-allowed{% endif %}" {% if has_checked_in %}disabled{% endif %}>
         <i class="ti ti-login-2" style="font-size:18px"></i>Check in
       </button>
-      <button id="checkOutBtn" data-checked-in="{{ has_checked_in|yesno:'true,false' }}" data-checked-out="{{ has_checked_out|yesno:'true,false' }}" style="flex:1;background:var(--fill-secondary);color:var(--text-secondary);border:0.5px solid var(--border);padding:14px;border-radius:12px;font-size:13px;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:4px">
+      <button id="checkOutBtn" data-checked-in="{{ has_checked_in|yesno:'true,false' }}" data-checked-out="{{ has_checked_out|yesno:'true,false' }}" style="flex:1;background:{% if has_checked_in and not has_checked_out %}#2FBF8F{% else %}var(--fill-secondary){% endif %};color:{% if has_checked_in and not has_checked_out %}#0B2E1F{% else %}var(--text-secondary){% endif %};border:0.5px solid var(--border);padding:14px;border-radius:12px;font-size:13px;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:4px{% if not has_checked_in or has_checked_out %};opacity:0.5;cursor:not-allowed{% endif %}" {% if not has_checked_in or has_checked_out %}disabled{% endif %}>
         <i class="ti ti-logout-2" style="font-size:18px"></i>Check out
       </button>
+    </div>
+    <div id="attendanceComplete" style="display:{% if has_checked_in and has_checked_out %}flex{% else %}none{% endif %};gap:8px;align-items:center;justify-content:center;margin-bottom:14px;padding:14px;background:rgba(47,191,143,0.1);border-radius:12px;">
+      <i class="ti ti-circle-check-filled" style="font-size:20px;color:#2FBF8F"></i>
+      <span style="font-size:13px;font-weight:500;color:#0B2E1F">Attendance Completed</span>
     </div>
 
     <p style="font-size:12px;font-weight:500;margin:0 0 8px">My recent attendance</p>
@@ -139,6 +143,8 @@ document.addEventListener('DOMContentLoaded', function(){
   var checkOutBtn = document.getElementById('checkOutBtn');
   var toast = document.getElementById('attendanceToast');
   var attendanceSection = document.getElementById('attendanceSection');
+  var attendanceActions = document.getElementById('attendanceActions');
+  var attendanceComplete = document.getElementById('attendanceComplete');
   var hasCheckedIn = checkInBtn.dataset.checkedIn === 'true';
   var hasCheckedOut = checkOutBtn.dataset.checkedOut === 'true';
 
@@ -174,6 +180,9 @@ document.addEventListener('DOMContentLoaded', function(){
       checkOutBtn.style.background = 'var(--fill-secondary)';
       checkOutBtn.style.color = 'var(--text-secondary)';
       checkOutBtn.style.cursor = 'not-allowed';
+
+      attendanceActions.style.display = 'flex';
+      attendanceComplete.style.display = 'none';
     } else if (hasCheckedIn && !hasCheckedOut) {
       checkInBtn.disabled = true;
       checkInBtn.style.opacity = '0.5';
@@ -186,6 +195,9 @@ document.addEventListener('DOMContentLoaded', function(){
       checkOutBtn.style.background = '#2FBF8F';
       checkOutBtn.style.color = '#0B2E1F';
       checkOutBtn.style.cursor = 'pointer';
+
+      attendanceActions.style.display = 'flex';
+      attendanceComplete.style.display = 'none';
     } else {
       checkInBtn.disabled = true;
       checkInBtn.style.opacity = '0.5';
@@ -198,6 +210,9 @@ document.addEventListener('DOMContentLoaded', function(){
       checkOutBtn.style.background = 'var(--fill-secondary)';
       checkOutBtn.style.color = 'var(--text-secondary)';
       checkOutBtn.style.cursor = 'not-allowed';
+
+      attendanceActions.style.display = 'none';
+      attendanceComplete.style.display = 'flex';
     }
   }
 

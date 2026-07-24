@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Profile & Settings — Admin</title>
+  <title>Change Location Requests — Admin</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -40,7 +40,7 @@
           <li><a href="{% url 'admin_reports' %}" class="nav-link"><i class="bi bi-file-earmark-text"></i><span>Reports</span></a></li>
           <li><a href="{% url 'admin_alerts' %}" class="nav-link"><i class="bi bi-exclamation-triangle"></i><span>Emergency Alerts</span></a></li>
           <li><a href="{% url 'admin_notifications' %}" class="nav-link"><i class="bi bi-bell"></i><span>Notifications</span></a></li>
-          <li><a href="{% url 'admin_profile' %}" class="nav-link active"><i class="bi bi-person-circle"></i><span>Profile</span></a></li>
+          <li><a href="{% url 'admin_profile' %}" class="nav-link active"><i class="bi bi-person-circle"></i><span>Change Location Requests</span></a></li>
           <li><a href="{% url 'admin_settings' %}" class="nav-link"><i class="bi bi-gear"></i><span>Settings</span></a></li>
         </ul>
       </nav>
@@ -62,8 +62,8 @@
             <i class="bi bi-list"></i>
           </button>
           <div class="topbar-title">
-            <h4>Profile &amp; Settings</h4>
-            <p>Manage your account settings</p>
+            <h4>Change Location Requests</h4>
+            <p>Manage employee location change requests</p>
           </div>
         </div>
 
@@ -97,7 +97,7 @@
               </div>
             </button>
             <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 py-1" style="min-width:180px;border-radius:12px;">
-              <li><a class="dropdown-item py-2 px-3" href="{% url 'admin_profile' %}"><i class="bi bi-person-circle me-2"></i>Profile</a></li>
+              <li><a class="dropdown-item py-2 px-3" href="{% url 'admin_profile' %}"><i class="bi bi-person-circle me-2"></i>Change Location Requests</a></li>
               <li><a class="dropdown-item py-2 px-3" href="{% url 'admin_notifications' %}"><i class="bi bi-gear me-2"></i>Settings</a></li>
               <li><hr class="dropdown-divider my-1"></li>
               <li><a class="dropdown-item py-2 px-3 text-danger" href="{% url 'login' %}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
@@ -110,93 +110,15 @@
 
       <div class="dash-content">
 
-        <div class="pf-page-header">
-          <div>
-            <h3 class="pf-page-title">Account Settings</h3>
-            <p class="pf-page-subtitle">Manage your profile and security settings</p>
+        <div class="text-center py-5">
+          <div class="mb-4">
+            <i class="bi bi-geo-alt-fill" style="font-size:3rem;color:#52B788;"></i>
           </div>
-        </div>
-
-        <div class="pf-card">
-
-          <div class="pf-layout">
-
-            <div class="pf-form-col">
-
-              <h5 class="pf-section-title"><i class="bi bi-person me-2" style="color:#52B788"></i>Personal Information</h5>
-
-              <div class="row g-3 mb-4">
-                <div class="col-md-6">
-                  <label class="pf-label">Full Name</label>
-                  <input type="text" class="pf-input" value="{{ user.get_full_name|default:"" }}" placeholder="Enter full name">
-                </div>
-                <div class="col-md-6">
-                  <label class="pf-label">Phone Number</label>
-                  <input type="text" class="pf-input" value="{{ admin.phone|default:"" }}" placeholder="Enter phone number">
-                </div>
-                <div class="col-md-6">
-                  <label class="pf-label">Email Address</label>
-                  <input type="email" class="pf-input" value="{{ user.email|default:"" }}" placeholder="Enter email address">
-                </div>
-                <div class="col-md-6">
-                  <label class="pf-label">Assigned Learning Center</label>
-                  <input type="text" class="pf-input" value="{{ admin.assigned_center|default:"" }}" placeholder="Enter center name">
-                </div>
-                <div class="col-md-6">
-                  <label class="pf-label">Role</label>
-                  <input type="text" class="pf-input" value="{{ user_role|default:"" }}" placeholder="Enter role" readonly style="background:var(--gray-50,#F9FAFB);color:var(--gray-500,#6B7280);cursor:not-allowed;">
-                </div>
-                <div class="col-md-6">
-                  <label class="pf-label">Username</label>
-                  <input type="text" class="pf-input" value="{{ user.username|default:"" }}" placeholder="Enter username">
-                </div>
-              </div>
-
-              <hr class="pf-divider">
-
-              <h5 class="pf-section-title"><i class="bi bi-lock me-2" style="color:#3B82F6"></i>Change Password</h5>
-
-              <div class="row g-3 mb-3">
-                <div class="col-md-4">
-                  <label class="pf-label">Current Password</label>
-                  <input type="password" class="pf-input" placeholder="Enter current password">
-                </div>
-                <div class="col-md-4">
-                  <label class="pf-label">New Password</label>
-                  <input type="password" class="pf-input" placeholder="Enter new password">
-                </div>
-                <div class="col-md-4">
-                  <label class="pf-label">Confirm Password</label>
-                  <input type="password" class="pf-input" placeholder="Confirm new password">
-                </div>
-              </div>
-
-              <div class="pf-actions">
-                <button class="pf-btn pf-btn-primary" type="button"><i class="bi bi-check-lg"></i> Update Profile</button>
-                <button class="pf-btn pf-btn-blue" type="button"><i class="bi bi-lock"></i> Update Password</button>
-              </div>
-
-            </div>
-
-            <div class="pf-photo-col">
-
-              <div class="pf-photo-wrap">
-                <div class="pf-avatar">
-                  <span>{{ user_initials|default:"--" }}</span>
-                  <div class="pf-camera-overlay">
-                    <i class="bi bi-camera-fill"></i>
-                  </div>
-                </div>
-              </div>
-
-              <button class="pf-btn pf-btn-outline" type="button"><i class="bi bi-image"></i> Change Photo</button>
-
-              <p class="pf-photo-hint">Allowed JPG, PNG. Max 2MB.</p>
-
-            </div>
-
-          </div>
-
+          <h4 class="fw-semibold mb-2" style="color:#1F2937;">Change Location Requests</h4>
+          <p class="text-muted mb-0" style="font-size:0.9375rem;max-width:400px;margin:0 auto;">
+            This page is reserved for employee location change requests.<br>
+            No requests available yet.
+          </p>
         </div>
 
       </div>
@@ -210,6 +132,5 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
   <script src="{% static 'js/admin_dashboard.js' %}"></script>
-  <script src="{% static 'js/profile_settings.js' %}"></script>
 </body>
 </html>

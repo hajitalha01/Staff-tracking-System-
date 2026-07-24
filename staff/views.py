@@ -34,6 +34,22 @@ def home(request):
         ctx['user_center'] = staff.assigned_center.center_name
     else:
         ctx['user_center'] = 'Not assigned'
+
+    today = timezone.localtime(timezone.now()).date()
+    try:
+        today_attendance = Attendance.objects.get(staff=request.user, date=today)
+        ctx['has_checked_in'] = today_attendance.check_in_time is not None
+        ctx['has_checked_out'] = today_attendance.check_out_time is not None
+    except Attendance.DoesNotExist:
+        ctx['has_checked_in'] = False
+        ctx['has_checked_out'] = False
+
+    logger.debug(
+        'StaffHome — user=%s, today=%s, checked_in=%s, checked_out=%s',
+        request.user.username, today,
+        ctx['has_checked_in'], ctx['has_checked_out']
+    )
+
     return render(request, 'staff/home.html', ctx)
 
 
@@ -46,7 +62,7 @@ def dashboard(request):
     else:
         ctx['user_center'] = 'Not assigned'
 
-    today = timezone.now().date()
+    today = timezone.localtime(timezone.now()).date()
     try:
         today_attendance = Attendance.objects.get(staff=request.user, date=today)
         ctx['has_checked_in'] = today_attendance.check_in_time is not None
@@ -66,6 +82,13 @@ def dashboard(request):
         ctx['today_check_in'] = None
         ctx['today_check_out'] = None
         ctx['today_working_hours'] = None
+
+    logger.debug(
+        'StaffDashboard — user=%s, today=%s, checked_in=%s, checked_out=%s, check_in=%s, check_out=%s',
+        request.user.username, today,
+        ctx['has_checked_in'], ctx['has_checked_out'],
+        ctx['today_check_in'], ctx['today_check_out']
+    )
 
     return render(request, 'staff/dashboard.html', ctx)
 
@@ -179,7 +202,7 @@ def check_in(request):
     if user.role not in ('Field Staff', 'Teacher'):
         return JsonResponse({'success': False, 'error': 'Only staff members can check in.'})
 
-    today = timezone.now().date()
+    today = timezone.localtime(timezone.now()).date()
     if Attendance.objects.filter(staff=user, date=today).exists():
         return JsonResponse({'success': False, 'error': 'You have already checked in today.'})
 
@@ -243,7 +266,7 @@ def check_out(request):
     if user.role not in ('Field Staff', 'Teacher'):
         return JsonResponse({'success': False, 'error': 'Only staff members can check out.'})
 
-    today = timezone.now().date()
+    today = timezone.localtime(timezone.now()).date()
 
     try:
         attendance = Attendance.objects.get(staff=user, date=today)
@@ -368,7 +391,7 @@ def history(request):
     else:
         ctx['user_center'] = 'Not assigned'
 
-    today = timezone.now().date()
+    today = timezone.localtime(timezone.now()).date()
 
     att_filter = request.GET.get('att_filter', '7')
     emg_status = request.GET.get('emg_status', '')
