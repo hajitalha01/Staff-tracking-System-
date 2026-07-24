@@ -110,38 +110,142 @@
 
       <div class="dash-content">
 
+        <!-- Summary Cards -->
+        <div class="row g-3 mb-4">
+          <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+              <div class="card-body p-3">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="rounded-3 d-flex align-items-center justify-content-center" style="width:44px;height:44px;background:#E8F0FE;">
+                    <i class="bi bi-file-earmark-text" style="color:#1A73E8;font-size:1.2rem;"></i>
+                  </div>
+                  <div>
+                    <p class="text-muted mb-0" style="font-size:0.75rem;letter-spacing:0.3px;">TOTAL REQUESTS</p>
+                    <p class="fw-bold mb-0" style="font-size:1.35rem;color:#1A73E8;">{{ total_count }}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+              <div class="card-body p-3">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="rounded-3 d-flex align-items-center justify-content-center" style="width:44px;height:44px;background:#FEF3CD;">
+                    <i class="bi bi-clock-history" style="color:#B8860B;font-size:1.2rem;"></i>
+                  </div>
+                  <div>
+                    <p class="text-muted mb-0" style="font-size:0.75rem;letter-spacing:0.3px;">PENDING</p>
+                    <p class="fw-bold mb-0" style="font-size:1.35rem;color:#B8860B;">{{ pending_count }}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+              <div class="card-body p-3">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="rounded-3 d-flex align-items-center justify-content-center" style="width:44px;height:44px;background:#D4EDDA;">
+                    <i class="bi bi-check-circle" style="color:#155724;font-size:1.2rem;"></i>
+                  </div>
+                  <div>
+                    <p class="text-muted mb-0" style="font-size:0.75rem;letter-spacing:0.3px;">APPROVED</p>
+                    <p class="fw-bold mb-0" style="font-size:1.35rem;color:#155724;">{{ approved_count }}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+              <div class="card-body p-3">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="rounded-3 d-flex align-items-center justify-content-center" style="width:44px;height:44px;background:#F8D7DA;">
+                    <i class="bi bi-x-circle" style="color:#721C24;font-size:1.2rem;"></i>
+                  </div>
+                  <div>
+                    <p class="text-muted mb-0" style="font-size:0.75rem;letter-spacing:0.3px;">REJECTED</p>
+                    <p class="fw-bold mb-0" style="font-size:1.35rem;color:#721C24;">{{ rejected_count }}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filter + Search -->
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+          <div class="dropdown">
+            <button class="btn btn-light border dropdown-toggle rounded-3 px-3 py-2" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="font-size:0.85rem;">
+              <i class="bi bi-funnel me-1"></i>Status: {{ current_status }}
+            </button>
+            <ul class="dropdown-menu shadow-sm border-0 py-1" style="border-radius:10px;min-width:160px;">
+              <li><a class="dropdown-item py-2 px-3 {% if current_status == 'All' %}active{% endif %}" href="?status=All{% if search_query %}&q={{ search_query }}{% endif %}">All</a></li>
+              <li><a class="dropdown-item py-2 px-3 {% if current_status == 'Pending' %}active{% endif %}" href="?status=Pending{% if search_query %}&q={{ search_query }}{% endif %}">Pending</a></li>
+              <li><a class="dropdown-item py-2 px-3 {% if current_status == 'Approved' %}active{% endif %}" href="?status=Approved{% if search_query %}&q={{ search_query }}{% endif %}">Approved</a></li>
+              <li><a class="dropdown-item py-2 px-3 {% if current_status == 'Rejected' %}active{% endif %}" href="?status=Rejected{% if search_query %}&q={{ search_query }}{% endif %}">Rejected</a></li>
+            </ul>
+          </div>
+
+          <form method="get" class="d-flex gap-2 ms-auto" style="max-width:280px;">
+            {% if current_status and current_status != 'All' %}<input type="hidden" name="status" value="{{ current_status }}">{% endif %}
+            <div class="input-group input-group-sm">
+              <input type="text" name="q" class="form-control rounded-start-3" placeholder="Search teacher or center..." value="{{ search_query }}" style="font-size:0.85rem;">
+              <button class="btn btn-outline-secondary rounded-end-3" type="submit" style="font-size:0.85rem;"><i class="bi bi-search"></i></button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Requests Table -->
         {% if location_requests %}
-        <div class="table-responsive">
-          <table class="table table-hover align-middle" style="font-size:0.875rem;">
-            <thead class="table-light">
-              <tr>
-                <th>Teacher</th>
-                <th>Center</th>
-                <th>Reason</th>
-                <th>Status</th>
-                <th>Requested At</th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for req in location_requests %}
-              <tr>
-                <td>{{ req.teacher.get_full_name|default:req.teacher.username }}</td>
-                <td>{{ req.center.center_name }}</td>
-                <td style="max-width:250px;white-space:normal">{{ req.reason }}</td>
-                <td>
-                  {% if req.status == 'Pending' %}
-                  <span class="badge bg-warning text-dark">Pending</span>
-                  {% elif req.status == 'Approved' %}
-                  <span class="badge bg-success">Approved</span>
-                  {% elif req.status == 'Rejected' %}
-                  <span class="badge bg-danger">Rejected</span>
-                  {% endif %}
-                </td>
-                <td>{{ req.created_at|date:"d M Y, h:i A" }}</td>
-              </tr>
-              {% endfor %}
-            </tbody>
-          </table>
+        <div class="card border-0 shadow-sm rounded-4">
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0" style="font-size:0.85rem;">
+                <thead class="table-light">
+                  <tr>
+                    <th class="ps-4 py-3">Teacher</th>
+                    <th class="py-3">Center</th>
+                    <th class="py-3">Reason</th>
+                    <th class="py-3">Request Date</th>
+                    <th class="py-3">Status</th>
+                    <th class="pe-4 py-3 text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for req in location_requests %}
+                  <tr>
+                    <td class="ps-4 py-3">
+                      <div class="fw-medium">{{ req.teacher.get_full_name|default:req.teacher.username }}</div>
+                      <small class="text-muted">{{ req.teacher.email|default:"" }}</small>
+                    </td>
+                    <td class="py-3">{{ req.center.center_name }}</td>
+                    <td class="py-3" style="max-width:220px;white-space:normal">{{ req.reason }}</td>
+                    <td class="py-3 text-nowrap">{{ req.created_at|date:"d M Y" }}<br><small class="text-muted">{{ req.created_at|date:"h:i A" }}</small></td>
+                    <td class="py-3">
+                      {% if req.status == 'Pending' %}
+                      <span class="badge rounded-pill" style="background:#FEF3CD;color:#856404;font-size:0.8rem;padding:5px 12px;">Pending</span>
+                      {% elif req.status == 'Approved' %}
+                      <span class="badge rounded-pill" style="background:#D4EDDA;color:#155724;font-size:0.8rem;padding:5px 12px;">Approved</span>
+                      {% elif req.status == 'Rejected' %}
+                      <span class="badge rounded-pill" style="background:#F8D7DA;color:#721C24;font-size:0.8rem;padding:5px 12px;">Rejected</span>
+                      {% endif %}
+                    </td>
+                    <td class="pe-4 py-3 text-end">
+                      {% if req.status == 'Pending' %}
+                      <button class="btn btn-sm btn-outline-success rounded-3 me-1 request-action-btn" data-id="{{ req.id }}" data-action="Approved" style="font-size:0.8rem;"><i class="bi bi-check-lg"></i> Approve</button>
+                      <button class="btn btn-sm btn-outline-danger rounded-3 request-action-btn" data-id="{{ req.id }}" data-action="Rejected" style="font-size:0.8rem;"><i class="bi bi-x-lg"></i> Reject</button>
+                      {% else %}
+                      <span class="text-muted" style="font-size:0.8rem;">—</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
         {% else %}
         <div class="text-center py-5">
@@ -150,8 +254,12 @@
           </div>
           <h4 class="fw-semibold mb-2" style="color:#1F2937;">Change Location Requests</h4>
           <p class="text-muted mb-0" style="font-size:0.9375rem;max-width:400px;margin:0 auto;">
-            This page is reserved for employee location change requests.<br>
-            No requests available yet.
+            {% if search_query or current_status != 'All' %}
+              No requests match your search or filter criteria.
+            {% else %}
+              This page is reserved for employee location change requests.<br>
+              No requests available yet.
+            {% endif %}
           </p>
         </div>
         {% endif %}
@@ -164,8 +272,70 @@
 
   <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<div id="locationActionToast" style="display:none;position:fixed;bottom:24px;right:24px;padding:14px 24px;border-radius:14px;font-size:14px;font-weight:500;z-index:10000;box-shadow:0 8px 32px rgba(0,0,0,0.15);"></div>
 
-  <script src="{% static 'js/admin_dashboard.js' %}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script src="{% static 'js/admin_dashboard.js' %}"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  var toast = document.getElementById('locationActionToast');
+
+  function showToast(msg, type) {
+    toast.textContent = msg;
+    toast.style.background = type === 'success' ? '#D4EDDA' : '#F8D7DA';
+    toast.style.color = type === 'success' ? '#155724' : '#721C24';
+    toast.style.display = 'block';
+    setTimeout(function() { toast.style.display = 'none'; }, 4000);
+  }
+
+  function getCSRFToken() {
+    var cookies = document.cookie.split(';');
+    for (var i = 0; i < cookies.length; i++) {
+      var c = cookies[i].trim();
+      if (c.indexOf('csrftoken=') === 0) return decodeURIComponent(c.substring(10));
+    }
+    return '';
+  }
+
+  document.querySelectorAll('.request-action-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var requestId = this.dataset.id;
+      var action = this.dataset.action;
+      var originalText = this.innerHTML;
+
+      this.disabled = true;
+      this.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>' + action + '...';
+
+      fetch('{% url "admin_location_request_status" 0 %}'.replace('0', requestId), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCSRFToken(),
+          'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify({ status: action })
+      })
+      .then(function(resp) { return resp.json(); })
+      .then(function(data) {
+        if (data.success) {
+          showToast(data.message, 'success');
+          setTimeout(function() { location.reload(); }, 800);
+        } else {
+          showToast(data.errors || 'Action failed.', 'error');
+          this.disabled = false;
+          this.innerHTML = originalText;
+        }
+      }.bind(this))
+      .catch(function() {
+        showToast('Network error. Please try again.', 'error');
+        this.disabled = false;
+        this.innerHTML = originalText;
+      }.bind(this));
+    });
+  });
+});
+</script>
 </body>
 </html>

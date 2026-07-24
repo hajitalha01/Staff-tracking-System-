@@ -1245,9 +1245,63 @@ def notifications_settings(request):
 @login_required
 @user_passes_test(admin_required)
 def profile_settings(request):
-    location_requests = LocationChangeRequest.objects.select_related('teacher', 'center').all()
+    qs = LocationChangeRequest.objects.select_related('teacher', 'center')
+
+    total_count = qs.count()
+    pending_count = qs.filter(status='Pending').count()
+    approved_count = qs.filter(status='Approved').count()
+    rejected_count = qs.filter(status='Rejected').count()
+
+    status_filter = request.GET.get('status', '')
+    search_query = request.GET.get('q', '').strip()
+
+    if status_filter and status_filter != 'All':
+        qs = qs.filter(status=status_filter)
+
+    if search_query:
+        qs = qs.filter(
+            Q(teacher__full_name__icontains=search_query) |
+            Q(teacher__username__icontains=search_query) |
+            Q(center__center_name__icontains=search_query)
+        )
+
+    location_requests = qs.order_by('-created_at')
+
     return render(request, 'admin_panel/profile_settings.html', {
         'location_requests': location_requests,
+        'total_count': total_count,
+        'pending_count': pending_count,
+        'approved_count': approved_count,
+        'rejected_count': rejected_count,
+        'current_status': status_filter or 'All',
+        'search_query': search_query,
+        'user_role': request.user.role,
+        'user_initials': get_initials(request.user.full_name),
+    })
+
+
+@login_required
+@user_passes_test(admin_required)
+def update_location_request_status(request, request_id):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'errors': 'Invalid request method.'})
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        data = request.POST
+    new_status = data.get('status', '').strip()
+    valid_statuses = ['Pending', 'Approved', 'Rejected']
+    if new_status not in valid_statuses:
+        return JsonResponse({'success': False, 'errors': 'Invalid status.'})
+    try:
+        req = LocationChangeRequest.objects.get(id=request_id)
+    except LocationChangeRequest.DoesNotExist:
+        return JsonResponse({'success': False, 'errors': 'Request not found.'})
+    req.status = new_status
+    req.save()
+    return JsonResponse({
+        'success': True,
+        'message': f'Request status updated to {new_status}.',
     })
 
 

@@ -26,5 +26,6 @@ urlpatterns = [
     path('alerts/<int:alert_id>/detail/', views.get_alert_detail, name='admin_alert_detail'),
     path('notifications/', views.notifications_settings, name='admin_notifications'),
     path('profile/', views.profile_settings, name='admin_profile'),
+    path('profile/location-change/<int:request_id>/status/', views.update_location_request_status, name='admin_location_request_status'),
     path('settings/', views.profile_settings, name='admin_settings'),
 ]
