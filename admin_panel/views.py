@@ -12,7 +12,7 @@ from django.db import models
 from django.db.models import Count, Q, Avg, Value, CharField, Case, When
 from django.db.models.functions import TruncMonth, Coalesce
 
-from admin_panel.models import Center, EmergencyAlert, Notification, Attendance
+from admin_panel.models import Center, EmergencyAlert, Notification, Attendance, LocationChangeRequest
 from accounts.models import CustomUser
 from staff.models import StaffProfile
 from admin_panel.forms import StaffCreationForm, StaffEditForm, CenterForm
@@ -1245,7 +1245,10 @@ def notifications_settings(request):
 @login_required
 @user_passes_test(admin_required)
 def profile_settings(request):
-    return render(request, 'admin_panel/profile_settings.html')
+    location_requests = LocationChangeRequest.objects.select_related('teacher', 'center').all()
+    return render(request, 'admin_panel/profile_settings.html', {
+        'location_requests': location_requests,
+    })
 
 
 @login_required

@@ -83,6 +83,10 @@
     <button id="panicBtn" style="width:100%;background:var(--fill-danger);color:var(--on-danger);border:none;padding:14px;border-radius:12px;font-size:14px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:8px">
       <i class="ti ti-alert-triangle" style="font-size:18px"></i>Panic alarm
     </button>
+
+    <button id="setupCenterBtn" style="display:{% if center_configured %}none{% else %}flex{% endif %};width:100%;background:var(--bg-accent);color:var(--text-accent);border:0.5px solid var(--border-strong);padding:14px;border-radius:12px;font-size:13px;font-weight:500;align-items:center;justify-content:center;gap:8px;margin-top:10px">
+      <i class="ti ti-map-pin" style="font-size:18px"></i>Set Center Location
+    </button>
   </div>
 </div>
 
@@ -358,6 +362,9 @@ document.addEventListener('DOMContentLoaded', function(){
           } else if (action === 'checkout') {
             console.log('DEBUG: Calling performCheckOut()');
             performCheckOut();
+          } else if (action === 'setup_center') {
+            console.log('DEBUG: Calling performSetupCenter()');
+            performSetupCenter();
           } else {
             console.log('DEBUG: action is neither checkin nor checkout:', action);
           }
@@ -389,7 +396,12 @@ document.addEventListener('DOMContentLoaded', function(){
 
   function openModal(action) {
     pendingAction = action;
-    faceModalTitle.textContent = action === 'checkin' ? 'Verify to Check In' : 'Verify to Check Out';
+    var titles = {
+      'checkin': 'Verify to Check In',
+      'checkout': 'Verify to Check Out',
+      'setup_center': 'Verify to Set Center Location'
+    };
+    faceModalTitle.textContent = titles[action] || 'Verify Your Identity';
     faceModal.style.display = 'flex';
     capturedImageData = null;
     openCamera();
@@ -479,6 +491,35 @@ document.addEventListener('DOMContentLoaded', function(){
     });
   }
 
+  function performSetupCenter() {
+    fetch('{% url "staff_setup_center_location" %}', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCSRFToken(),
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      body: JSON.stringify({
+        latitude: currentGPSPosition.latitude,
+        longitude: currentGPSPosition.longitude,
+        gps_accuracy: currentGPSPosition.accuracy
+      })
+    })
+    .then(function(resp) { return resp.json(); })
+    .then(function(data) {
+      if (data.success) {
+        showToast(data.message, 'success');
+        document.getElementById('setupCenterBtn').style.display = 'none';
+        currentGPSPosition = null;
+      } else {
+        showToast(data.error, 'error');
+      }
+    })
+    .catch(function() {
+      showToast('Network error. Please try again.', 'error');
+    });
+  }
+
   var currentGPSPosition = null;
   var isGPSVerified = false;
 
@@ -492,7 +533,8 @@ document.addEventListener('DOMContentLoaded', function(){
         function(pos) {
           resolve({
             latitude: pos.coords.latitude,
-            longitude: pos.coords.longitude
+            longitude: pos.coords.longitude,
+            accuracy: pos.coords.accuracy
           });
         },
         function(err) {
@@ -568,6 +610,29 @@ document.addEventListener('DOMContentLoaded', function(){
   checkOutBtn.addEventListener('click', function() {
     if (this.disabled) return;
     handleAttendanceAction('checkout');
+  });
+
+  var setupCenterBtn = document.getElementById('setupCenterBtn');
+  setupCenterBtn.addEventListener('click', function() {
+    if (this.style.display === 'none') return;
+
+    showToast('Getting your GPS location...', 'success');
+
+    getGPSPosition()
+      .then(function(pos) {
+        if (pos.accuracy > 20) {
+          showToast('GPS accuracy too low (' + pos.accuracy.toFixed(1) + 'm). Please move to an open area with better GPS signal (need ≤20m).', 'error');
+          return;
+        }
+        currentGPSPosition = pos;
+        showToast('GPS accuracy good (' + pos.accuracy.toFixed(1) + 'm). Now verify your face.', 'success');
+        setTimeout(function() {
+          openModal('setup_center');
+        }, 600);
+      })
+      .catch(function(err) {
+        showToast(err.message || 'Unable to get your location.', 'error');
+      });
   });
 
   captureBtn.addEventListener('click', captureSelfie);

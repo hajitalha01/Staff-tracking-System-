@@ -110,6 +110,40 @@
 
       <div class="dash-content">
 
+        {% if location_requests %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle" style="font-size:0.875rem;">
+            <thead class="table-light">
+              <tr>
+                <th>Teacher</th>
+                <th>Center</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th>Requested At</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for req in location_requests %}
+              <tr>
+                <td>{{ req.teacher.get_full_name|default:req.teacher.username }}</td>
+                <td>{{ req.center.center_name }}</td>
+                <td style="max-width:250px;white-space:normal">{{ req.reason }}</td>
+                <td>
+                  {% if req.status == 'Pending' %}
+                  <span class="badge bg-warning text-dark">Pending</span>
+                  {% elif req.status == 'Approved' %}
+                  <span class="badge bg-success">Approved</span>
+                  {% elif req.status == 'Rejected' %}
+                  <span class="badge bg-danger">Rejected</span>
+                  {% endif %}
+                </td>
+                <td>{{ req.created_at|date:"d M Y, h:i A" }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
         <div class="text-center py-5">
           <div class="mb-4">
             <i class="bi bi-geo-alt-fill" style="font-size:3rem;color:#52B788;"></i>
@@ -120,6 +154,7 @@
             No requests available yet.
           </p>
         </div>
+        {% endif %}
 
       </div>
 

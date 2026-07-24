@@ -24,6 +24,15 @@ class Center(models.Model):
         related_name='teaching_center',
     )
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING)
+    gps_accuracy = models.FloatField(null=True, blank=True, help_text='GPS accuracy in meters when center was configured')
+    configured_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='configured_centers'
+    )
+    configured_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -161,3 +170,40 @@ class Notification(models.Model):
 
     def __str__(self):
         return f'{self.staff.full_name} - {self.notification_type}'
+
+
+class LocationChangeRequest(models.Model):
+    class Status(models.TextChoices):
+        PENDING = 'Pending', 'Pending'
+        APPROVED = 'Approved', 'Approved'
+        REJECTED = 'Rejected', 'Rejected'
+
+    teacher = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='location_change_requests'
+    )
+    center = models.ForeignKey(
+        Center,
+        on_delete=models.CASCADE,
+        related_name='location_change_requests'
+    )
+    reason = models.TextField()
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.PENDING
+    )
+    current_latitude = models.DecimalField(
+        max_digits=9, decimal_places=6, null=True, blank=True
+    )
+    current_longitude = models.DecimalField(
+        max_digits=9, decimal_places=6, null=True, blank=True
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        name = self.teacher.get_full_name() or self.teacher.username
+        return f'{name} - {self.center.center_name} ({self.status})'

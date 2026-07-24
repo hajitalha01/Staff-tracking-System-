@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Center, Attendance, EmergencyAlert, Notification
+from .models import Center, Attendance, EmergencyAlert, Notification, LocationChangeRequest
 
 
 @admin.register(Center)
@@ -28,3 +28,14 @@ class EmergencyAlertAdmin(admin.ModelAdmin):
     list_display = ('staff', 'assigned_center', 'status', 'created_at', 'resolved_at')
     list_filter = ('status', 'created_at')
     search_fields = ('staff__full_name', 'staff__email', 'assigned_center__center_name')
+
+
+@admin.register(LocationChangeRequest)
+class LocationChangeRequestAdmin(admin.ModelAdmin):
+    list_display = ('teacher', 'center', 'status', 'created_at', 'reason_preview')
+    list_filter = ('status', 'created_at')
+    search_fields = ('teacher__full_name', 'teacher__email', 'center__center_name', 'reason')
+
+    def reason_preview(self, obj):
+        return obj.reason[:60] + '...' if len(obj.reason) > 60 else obj.reason
+    reason_preview.short_description = 'Reason'

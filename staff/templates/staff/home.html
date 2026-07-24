@@ -41,6 +41,14 @@
       <button type="button" id="emergencyBtn" style="width:100%;background:var(--fill-danger);color:var(--on-danger);border:none;padding:22px;border-radius:16px;font-size:16px;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:8px">
         <i class="ti ti-alert-triangle" style="font-size:26px"></i>Emergency alarm
       </button>
+
+      {% if not center_configured %}
+      <a href="{% url 'staff_dashboard' %}" style="text-decoration:none;width:100%">
+        <button type="button" style="width:100%;background:var(--bg-accent);color:var(--text-accent);border:0.5px solid var(--border-strong);padding:22px;border-radius:16px;font-size:16px;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer">
+          <i class="ti ti-map-pin" style="font-size:26px"></i>Set Center Location
+        </button>
+      </a>
+      {% endif %}
     </div>
 
     <p style="font-size:11px;color:var(--text-muted);text-align:center;margin-top:20px">

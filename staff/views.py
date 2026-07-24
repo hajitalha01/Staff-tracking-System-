@@ -6,7 +6,7 @@ from django.shortcuts import render
 from django.http import JsonResponse
 from django.contrib.auth.decorators import login_required
 from staff.models import StaffProfile
-from admin_panel.models import EmergencyAlert, Attendance, Notification
+from admin_panel.models import EmergencyAlert, Attendance, Notification, LocationChangeRequest
 from django.utils import timezone
 from django.db.models import Count, Q, Sum
 from datetime import timedelta
@@ -32,8 +32,11 @@ def home(request):
     ctx = {'staff': staff}
     if staff and staff.assigned_center:
         ctx['user_center'] = staff.assigned_center.center_name
+        center = staff.assigned_center
+        ctx['center_configured'] = center.latitude is not None and center.longitude is not None
     else:
         ctx['user_center'] = 'Not assigned'
+        ctx['center_configured'] = False
 
     today = timezone.localtime(timezone.now()).date()
     try:
@@ -59,8 +62,11 @@ def dashboard(request):
     ctx = {'staff': staff}
     if staff and staff.assigned_center:
         ctx['user_center'] = staff.assigned_center.center_name
+        center = staff.assigned_center
+        ctx['center_configured'] = center.latitude is not None and center.longitude is not None
     else:
         ctx['user_center'] = 'Not assigned'
+        ctx['center_configured'] = False
 
     today = timezone.localtime(timezone.now()).date()
     try:
@@ -383,13 +389,98 @@ def send_emergency_alert(request):
 
 
 @login_required
+def setup_center_location(request):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Invalid request method.'})
+
+    user = request.user
+    if user.role not in ('Field Staff', 'Teacher'):
+        return JsonResponse({'success': False, 'error': 'Only staff members can set center location.'})
+
+    try:
+        profile = StaffProfile.objects.select_related('assigned_center').get(user=user)
+    except StaffProfile.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Staff profile not found.'})
+
+    center = profile.assigned_center
+    if not center:
+        return JsonResponse({'success': False, 'error': 'You are not assigned to any center. Contact admin.'})
+
+    if center.latitude is not None and center.longitude is not None:
+        return JsonResponse({'success': False, 'error': 'Center location is already configured.'})
+
+    try:
+        body = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({'success': False, 'error': 'Invalid request body.'})
+
+    latitude = body.get('latitude')
+    longitude = body.get('longitude')
+    gps_accuracy = body.get('gps_accuracy')
+
+    if latitude is None or longitude is None:
+        return JsonResponse({'success': False, 'error': 'GPS coordinates not received.'})
+
+    if gps_accuracy is None:
+        return JsonResponse({'success': False, 'error': 'GPS accuracy not received.'})
+
+    try:
+        latitude = round(float(latitude), 6)
+        longitude = round(float(longitude), 6)
+        gps_accuracy = float(gps_accuracy)
+    except (ValueError, TypeError):
+        return JsonResponse({'success': False, 'error': 'Invalid GPS data.'})
+
+    center.latitude = latitude
+    center.longitude = longitude
+    center.gps_accuracy = gps_accuracy
+    center.configured_by = user
+    center.configured_at = timezone.now()
+    center.save()
+
+    logger.info(
+        'Center location configured — center=%s, user=%s, lat=%s, lng=%s, accuracy=%sm',
+        center.center_name, user.username, latitude, longitude, gps_accuracy
+    )
+
+    return JsonResponse({
+        'success': True,
+        'message': 'Center location configured successfully.',
+        'latitude': latitude,
+        'longitude': longitude,
+        'gps_accuracy': gps_accuracy,
+    })
+
+
+@login_required
 def history(request):
     staff = get_staff_context(request.user)
     ctx = {'staff': staff}
     if staff and staff.assigned_center:
-        ctx['user_center'] = staff.assigned_center.center_name
+        center = staff.assigned_center
+        ctx['user_center'] = center.center_name
+        ctx['center_configured'] = center.latitude is not None and center.longitude is not None
+        ctx['center_district'] = center.district
+        ctx['center_city'] = center.city
+        ctx['center_address'] = center.complete_address
+        ctx['center_latitude'] = center.latitude
+        ctx['center_longitude'] = center.longitude
+        if ctx['center_configured']:
+            ctx['configured_by_name'] = center.configured_by.get_full_name() or center.configured_by.username if center.configured_by else 'Unknown'
+            ctx['configured_at'] = center.configured_at.strftime('%d %B %Y, %I:%M %p') if center.configured_at else 'N/A'
+        else:
+            ctx['configured_by_name'] = 'Not Available'
+            ctx['configured_at'] = 'Not Available'
     else:
         ctx['user_center'] = 'Not assigned'
+        ctx['center_configured'] = False
+        ctx['center_district'] = 'N/A'
+        ctx['center_city'] = 'N/A'
+        ctx['center_address'] = 'N/A'
+        ctx['center_latitude'] = 'Not Available'
+        ctx['center_longitude'] = 'Not Available'
+        ctx['configured_by_name'] = 'Not Available'
+        ctx['configured_at'] = 'Not Available'
 
     today = timezone.localtime(timezone.now()).date()
 
@@ -443,3 +534,53 @@ def history(request):
     })
 
     return render(request, 'staff/history.html', ctx)
+
+
+@login_required
+def location_change_request(request):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Invalid request method.'})
+
+    user = request.user
+    if user.role not in ('Field Staff', 'Teacher'):
+        return JsonResponse({'success': False, 'error': 'Only staff members can submit location change requests.'})
+
+    try:
+        profile = StaffProfile.objects.select_related('assigned_center').get(user=user)
+    except StaffProfile.DoesNotExist:
+        return JsonResponse({'success': False, 'error': 'Staff profile not found.'})
+
+    center = profile.assigned_center
+    if not center:
+        return JsonResponse({'success': False, 'error': 'You are not assigned to any center.'})
+
+    if LocationChangeRequest.objects.filter(teacher=user, status='Pending').exists():
+        return JsonResponse({'success': False, 'error': 'You already have a pending location change request.'})
+
+    try:
+        body = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({'success': False, 'error': 'Invalid request body.'})
+
+    reason = body.get('reason', '').strip()
+    if not reason:
+        return JsonResponse({'success': False, 'error': 'Reason is required.'})
+
+    req = LocationChangeRequest.objects.create(
+        teacher=user,
+        center=center,
+        reason=reason,
+        current_latitude=center.latitude,
+        current_longitude=center.longitude,
+    )
+
+    logger.info(
+        'Location change request created — teacher=%s, center=%s, request_id=%s',
+        user.username, center.center_name, req.id
+    )
+
+    return JsonResponse({
+        'success': True,
+        'message': 'Your location change request has been submitted successfully.',
+        'request_id': req.id,
+    })

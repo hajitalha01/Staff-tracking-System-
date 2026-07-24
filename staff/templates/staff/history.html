@@ -27,6 +27,9 @@
       <button id="tabEmergency" class="history-tab" style="flex:1;background:var(--fill-secondary);color:var(--text-secondary);border:0.5px solid var(--border);padding:12px;border-radius:12px;font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer">
         <i class="ti ti-alert-triangle" style="font-size:16px"></i>Emergency History
       </button>
+      <button id="tabCenterLocation" class="history-tab" style="flex:1;background:var(--fill-secondary);color:var(--text-secondary);border:0.5px solid var(--border);padding:12px;border-radius:12px;font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer">
+        <i class="ti ti-map-pin" style="font-size:16px"></i>Center Location
+      </button>
     </div>
 
     <div id="attendanceSection">
@@ -128,8 +131,95 @@
       </div>
     </div>
 
+    <div id="centerLocationSection" style="display:none">
+      <div style="background:var(--surface-1);border-radius:16px;border:0.5px solid var(--border);padding:18px;margin-bottom:14px">
+        <p style="font-size:13px;font-weight:500;margin:0 0 14px;display:flex;align-items:center;gap:6px"><i class="ti ti-map-pin" style="font-size:16px;color:var(--text-accent)"></i>Center Location</p>
+
+        <div style="margin-bottom:12px">
+          <p style="font-size:10px;color:var(--text-muted);margin:0 0 3px;text-transform:uppercase;letter-spacing:0.5px">Assigned Center</p>
+          <p style="font-size:13px;font-weight:500;margin:0">{{ user_center }}</p>
+        </div>
+
+        <div style="margin-bottom:12px">
+          <p style="font-size:10px;color:var(--text-muted);margin:0 0 3px;text-transform:uppercase;letter-spacing:0.5px">District</p>
+          <p style="font-size:13px;margin:0">{{ center_district }}</p>
+        </div>
+
+        <div style="margin-bottom:12px">
+          <p style="font-size:10px;color:var(--text-muted);margin:0 0 3px;text-transform:uppercase;letter-spacing:0.5px">City</p>
+          <p style="font-size:13px;margin:0">{{ center_city|default:"N/A" }}</p>
+        </div>
+
+        <div style="margin-bottom:12px">
+          <p style="font-size:10px;color:var(--text-muted);margin:0 0 3px;text-transform:uppercase;letter-spacing:0.5px">Address</p>
+          <p style="font-size:13px;margin:0">{{ center_address|default:"N/A" }}</p>
+        </div>
+
+        <div style="margin-bottom:12px">
+          <p style="font-size:10px;color:var(--text-muted);margin:0 0 3px;text-transform:uppercase;letter-spacing:0.5px">Configuration Status</p>
+          {% if center_configured %}
+          <p style="font-size:13px;font-weight:500;margin:0;color:var(--text-success);display:flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:50%;background:var(--text-success);display:inline-block"></span>Configured</p>
+          {% else %}
+          <p style="font-size:13px;font-weight:500;margin:0;color:var(--text-danger);display:flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:50%;background:var(--text-danger);display:inline-block"></span>Not Configured</p>
+          {% endif %}
+        </div>
+
+        {% if not center_configured %}
+        <div style="background:rgba(239,68,68,0.08);border-radius:10px;padding:12px;margin-bottom:14px">
+          <p style="font-size:12px;color:var(--text-danger);margin:0">This center location has not been configured yet.</p>
+        </div>
+        {% endif %}
+
+        <hr style="border:none;border-top:0.5px solid var(--border);margin:14px 0">
+
+        <div style="margin-bottom:12px">
+          <p style="font-size:10px;color:var(--text-muted);margin:0 0 3px;text-transform:uppercase;letter-spacing:0.5px">Latitude</p>
+          <p style="font-size:13px;margin:0;font-family:monospace">{{ center_latitude|default:"Not Available" }}</p>
+        </div>
+
+        <div style="margin-bottom:12px">
+          <p style="font-size:10px;color:var(--text-muted);margin:0 0 3px;text-transform:uppercase;letter-spacing:0.5px">Longitude</p>
+          <p style="font-size:13px;margin:0;font-family:monospace">{{ center_longitude|default:"Not Available" }}</p>
+        </div>
+
+        <div style="margin-bottom:12px">
+          <p style="font-size:10px;color:var(--text-muted);margin:0 0 3px;text-transform:uppercase;letter-spacing:0.5px">Configured By</p>
+          <p style="font-size:13px;margin:0">{{ configured_by_name }}</p>
+        </div>
+
+        <div style="margin-bottom:16px">
+          <p style="font-size:10px;color:var(--text-muted);margin:0 0 3px;text-transform:uppercase;letter-spacing:0.5px">Configured Date</p>
+          <p style="font-size:13px;margin:0">{{ configured_at }}</p>
+        </div>
+
+        <button id="requestLocationChangeBtn" style="width:100%;background:var(--bg-accent);color:var(--text-accent);border:0.5px solid var(--border-strong);padding:12px;border-radius:12px;font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer">
+          <i class="ti ti-send" style="font-size:16px"></i>Request Location Change
+        </button>
+      </div>
+    </div>
+
   </div>
 </div>
+
+<!-- Location Change Request Modal -->
+<div id="locationRequestModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:9999;align-items:center;justify-content:center;">
+  <div style="background:var(--surface-2);border-radius:24px;padding:28px 24px 20px;width:340px;max-width:92vw;box-shadow:0 20px 60px rgba(0,0,0,0.2);">
+    <p style="font-size:16px;font-weight:600;margin:0 0 4px;color:var(--text-primary)">Request Location Change</p>
+    <p style="font-size:12px;color:var(--text-secondary);margin:0 0 18px;">Explain why you need to update your center location.</p>
+
+    <label style="font-size:11px;font-weight:500;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;display:block;margin-bottom:6px">Reason *</label>
+    <textarea id="reasonInput" rows="4" placeholder="Wrong GPS location&#10;Center shifted&#10;Incorrect coordinates&#10;Other..." style="width:100%;padding:12px;border-radius:12px;border:0.5px solid var(--border);background:var(--surface-1);color:var(--text-primary);font-size:13px;resize:vertical;box-sizing:border-box;font-family:inherit;outline:none"></textarea>
+
+    <div id="locationRequestError" style="display:none;font-size:12px;color:#EF4444;margin:10px 0 0"></div>
+
+    <div style="display:flex;gap:10px;margin-top:18px">
+      <button id="locationRequestCancelBtn" type="button" style="flex:1;padding:12px;border-radius:12px;border:1px solid var(--border-strong);background:transparent;color:var(--text-primary);font-size:13px;font-weight:500;cursor:pointer">Cancel</button>
+      <button id="locationRequestSubmitBtn" type="button" style="flex:1;padding:12px;border-radius:12px;border:none;background:var(--srsp-accent);color:#0B2E1F;font-size:13px;font-weight:500;cursor:pointer">Submit Request</button>
+    </div>
+  </div>
+</div>
+
+<div id="locationRequestToast" style="display:none;position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:14px 24px;border-radius:14px;font-size:14px;font-weight:500;z-index:10000;text-align:center;max-width:320px;"></div>
 {% endblock %}
 
 {% block extra_js %}
@@ -137,33 +227,139 @@
 (function() {
   var tabAttendance = document.getElementById('tabAttendance');
   var tabEmergency = document.getElementById('tabEmergency');
+  var tabCenterLocation = document.getElementById('tabCenterLocation');
   var attendanceSection = document.getElementById('attendanceSection');
   var emergencySection = document.getElementById('emergencySection');
+  var centerLocationSection = document.getElementById('centerLocationSection');
+  var tabs = [tabAttendance, tabEmergency, tabCenterLocation];
+  var sections = [attendanceSection, emergencySection, centerLocationSection];
+  var tabNames = ['attendance', 'emergency', 'center'];
+
+  function resetTabs() {
+    tabs.forEach(function(t) {
+      t.style.background = 'var(--fill-secondary)';
+      t.style.color = 'var(--text-secondary)';
+      t.style.border = '0.5px solid var(--border)';
+    });
+    sections.forEach(function(s) { s.style.display = 'none'; });
+  }
 
   function showAttendance() {
+    resetTabs();
     attendanceSection.style.display = 'block';
-    emergencySection.style.display = 'none';
     tabAttendance.style.background = 'var(--srsp-accent)';
     tabAttendance.style.color = '#0B2E1F';
     tabAttendance.style.border = 'none';
-    tabEmergency.style.background = 'var(--fill-secondary)';
-    tabEmergency.style.color = 'var(--text-secondary)';
-    tabEmergency.style.border = '0.5px solid var(--border)';
   }
 
   function showEmergency() {
-    attendanceSection.style.display = 'none';
+    resetTabs();
     emergencySection.style.display = 'block';
     tabEmergency.style.background = 'var(--srsp-accent)';
     tabEmergency.style.color = '#0B2E1F';
     tabEmergency.style.border = 'none';
-    tabAttendance.style.background = 'var(--fill-secondary)';
-    tabAttendance.style.color = 'var(--text-secondary)';
-    tabAttendance.style.border = '0.5px solid var(--border)';
+  }
+
+  function showCenterLocation() {
+    resetTabs();
+    centerLocationSection.style.display = 'block';
+    tabCenterLocation.style.background = 'var(--srsp-accent)';
+    tabCenterLocation.style.color = '#0B2E1F';
+    tabCenterLocation.style.border = 'none';
+  }
+
+  function getCSRFToken() {
+    var cookies = document.cookie.split(';');
+    for (var i = 0; i < cookies.length; i++) {
+      var c = cookies[i].trim();
+      if (c.indexOf('csrftoken=') === 0) return decodeURIComponent(c.substring(10));
+    }
+    return '';
   }
 
   tabAttendance.addEventListener('click', showAttendance);
   tabEmergency.addEventListener('click', showEmergency);
+  tabCenterLocation.addEventListener('click', showCenterLocation);
+
+  var requestBtn = document.getElementById('requestLocationChangeBtn');
+  var requestModal = document.getElementById('locationRequestModal');
+  var requestCancelBtn = document.getElementById('locationRequestCancelBtn');
+  var requestSubmitBtn = document.getElementById('locationRequestSubmitBtn');
+  var reasonInput = document.getElementById('reasonInput');
+  var requestError = document.getElementById('locationRequestError');
+  var requestToast = document.getElementById('locationRequestToast');
+
+  function showRequestToast(msg, type) {
+    requestToast.textContent = msg;
+    requestToast.style.background = type === 'success' ? '#2FBF8F' : '#EF4444';
+    requestToast.style.color = type === 'success' ? '#0B2E1F' : '#fff';
+    requestToast.style.display = 'block';
+    setTimeout(function() { requestToast.style.display = 'none'; }, 4000);
+  }
+
+  function resetRequestModal() {
+    reasonInput.value = '';
+    requestError.style.display = 'none';
+    requestSubmitBtn.disabled = false;
+    requestSubmitBtn.textContent = 'Submit Request';
+  }
+
+  if (requestBtn) {
+    requestBtn.addEventListener('click', function() {
+      resetRequestModal();
+      requestModal.style.display = 'flex';
+    });
+  }
+
+  function closeRequestModal() {
+    requestModal.style.display = 'none';
+  }
+
+  requestCancelBtn.addEventListener('click', closeRequestModal);
+  requestModal.addEventListener('click', function(e) {
+    if (e.target === requestModal) closeRequestModal();
+  });
+
+  requestSubmitBtn.addEventListener('click', function() {
+    var reason = reasonInput.value.trim();
+    if (!reason) {
+      requestError.textContent = 'Reason is required.';
+      requestError.style.display = 'block';
+      return;
+    }
+
+    requestSubmitBtn.disabled = true;
+    requestSubmitBtn.textContent = 'Submitting...';
+    requestError.style.display = 'none';
+
+    fetch('{% url "staff_location_change_request" %}', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCSRFToken(),
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      body: JSON.stringify({ reason: reason })
+    })
+    .then(function(resp) { return resp.json(); })
+    .then(function(data) {
+      if (data.success) {
+        closeRequestModal();
+        showRequestToast(data.message, 'success');
+      } else {
+        requestSubmitBtn.disabled = false;
+        requestSubmitBtn.textContent = 'Submit Request';
+        requestError.textContent = data.error;
+        requestError.style.display = 'block';
+      }
+    })
+    .catch(function() {
+      requestSubmitBtn.disabled = false;
+      requestSubmitBtn.textContent = 'Submit Request';
+      requestError.textContent = 'Network error. Please try again.';
+      requestError.style.display = 'block';
+    });
+  });
 })();
 </script>
 {% endblock %}
