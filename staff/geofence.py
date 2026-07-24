@@ -3,6 +3,8 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+GEOFENCE_RADIUS = 150
+
 
 def haversine_distance(lat1, lon1, lat2, lon2):
     R = 6371000

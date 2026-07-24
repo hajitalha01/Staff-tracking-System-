@@ -1,6 +1,7 @@
 import csv
 import io
 import json
+import logging
 from datetime import datetime, timedelta
 from functools import wraps
 
@@ -16,6 +17,8 @@ from admin_panel.models import Center, EmergencyAlert, Notification, Attendance,
 from accounts.models import CustomUser
 from staff.models import StaffProfile
 from admin_panel.forms import StaffCreationForm, StaffEditForm, CenterForm
+
+logger = logging.getLogger(__name__)
 
 
 def admin_required(user):
@@ -1297,12 +1300,53 @@ def update_location_request_status(request, request_id):
         req = LocationChangeRequest.objects.get(id=request_id)
     except LocationChangeRequest.DoesNotExist:
         return JsonResponse({'success': False, 'errors': 'Request not found.'})
-    req.status = new_status
-    req.save()
-    return JsonResponse({
-        'success': True,
-        'message': f'Request status updated to {new_status}.',
-    })
+
+    if new_status == 'Approved':
+        if LocationChangeRequest.objects.filter(
+            teacher=req.teacher, status='Approved'
+        ).exclude(id=req.id).exists():
+            return JsonResponse({'success': False, 'errors': 'Teacher already has an active approved request.'})
+
+        try:
+            profile = StaffProfile.objects.get(user=req.teacher)
+        except StaffProfile.DoesNotExist:
+            return JsonResponse({'success': False, 'errors': 'Teacher profile not found.'})
+
+        profile.can_reconfigure_location = True
+        profile.save()
+
+        req.status = 'Approved'
+        req.approved_by = request.user
+        req.approved_at = timezone.now()
+        req.save()
+
+        logger.info(
+            'Location change request APPROVED — request_id=%s, teacher=%s, center=%s, approved_by=%s, permission_granted=True',
+            req.id, req.teacher.username, req.center.center_name, request.user.username
+        )
+
+        return JsonResponse({
+            'success': True,
+            'message': 'Request approved. Teacher can now reconfigure center location.',
+        })
+
+    elif new_status == 'Rejected':
+        req.status = 'Rejected'
+        req.approved_by = request.user
+        req.approved_at = timezone.now()
+        req.save()
+
+        logger.info(
+            'Location change request REJECTED — request_id=%s, teacher=%s, center=%s, approved_by=%s',
+            req.id, req.teacher.username, req.center.center_name, request.user.username
+        )
+
+        return JsonResponse({
+            'success': True,
+            'message': 'Request rejected.',
+        })
+
+    return JsonResponse({'success': False, 'errors': 'Invalid status transition.'})
 
 
 @login_required

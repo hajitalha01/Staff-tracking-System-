@@ -33,6 +33,7 @@ class StaffProfile(models.Model):
     address = models.TextField(blank=True)
     joining_date = models.DateField(auto_now_add=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE)
+    can_reconfigure_location = models.BooleanField(default=False)
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -35,6 +35,19 @@
       <p style="font-size:10px;color:var(--text-muted);margin:6px 0 0;text-align:center">Location updates automatically, cannot be edited</p>
     </div>
 
+    <!-- Geofence status card -->
+    <div id="geofenceCard" style="background:var(--surface-1);border-radius:14px;padding:14px;margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <p style="font-size:12px;color:var(--text-secondary);margin:0">Center Distance</p>
+        <span id="geofenceStatusIcon" style="font-size:11px;display:flex;align-items:center;gap:4px;color:var(--text-muted)">
+          <i class="ti ti-circle-filled" style="font-size:8px"></i><span id="geofenceStatusText">Loading location...</span>
+        </span>
+      </div>
+      <p id="geofenceDistance" style="font-size:22px;font-weight:600;margin:4px 0;color:var(--text-primary)">--</p>
+      <p id="geofenceMessage" style="font-size:11px;margin:0"></p>
+    </div>
+
+    {% if not show_set_center %}
     <div id="attendanceActions" style="display:{% if has_checked_in and has_checked_out %}none{% else %}flex{% endif %};gap:10px;margin-bottom:14px">
       <button id="checkInBtn" data-checked-in="{{ has_checked_in|yesno:'true,false' }}" data-checked-out="{{ has_checked_out|yesno:'true,false' }}" style="flex:1;background:{% if has_checked_in %}var(--fill-secondary){% else %}#2FBF8F{% endif %};color:{% if has_checked_in %}var(--text-secondary){% else %}#0B2E1F{% endif %};border:none;padding:14px;border-radius:12px;font-size:13px;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:4px{% if has_checked_in %};opacity:0.5;cursor:not-allowed{% endif %}" {% if has_checked_in %}disabled{% endif %}>
         <i class="ti ti-login-2" style="font-size:18px"></i>Check in
@@ -74,6 +87,7 @@
       <p style="font-size:12px;color:var(--text-muted);margin:0">No attendance records available.</p>
       {% endif %}
     </div>
+    {% endif %}
 
     <p style="font-size:12px;font-weight:500;margin:0 0 8px">Panic alarm history</p>
     <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px 10px;margin-bottom:16px">
@@ -84,7 +98,7 @@
       <i class="ti ti-alert-triangle" style="font-size:18px"></i>Panic alarm
     </button>
 
-    <button id="setupCenterBtn" style="display:{% if center_configured %}none{% else %}flex{% endif %};width:100%;background:var(--bg-accent);color:var(--text-accent);border:0.5px solid var(--border-strong);padding:14px;border-radius:12px;font-size:13px;font-weight:500;align-items:center;justify-content:center;gap:8px;margin-top:10px">
+    <button id="setupCenterBtn" style="display:{% if not show_set_center %}none{% else %}flex{% endif %};width:100%;background:var(--bg-accent);color:var(--text-accent);border:0.5px solid var(--border-strong);padding:14px;border-radius:12px;font-size:13px;font-weight:500;align-items:center;justify-content:center;gap:8px;margin-top:10px">
       <i class="ti ti-map-pin" style="font-size:18px"></i>Set Center Location
     </button>
   </div>
@@ -149,8 +163,8 @@ document.addEventListener('DOMContentLoaded', function(){
   var attendanceSection = document.getElementById('attendanceSection');
   var attendanceActions = document.getElementById('attendanceActions');
   var attendanceComplete = document.getElementById('attendanceComplete');
-  var hasCheckedIn = checkInBtn.dataset.checkedIn === 'true';
-  var hasCheckedOut = checkOutBtn.dataset.checkedOut === 'true';
+  var hasCheckedIn = checkInBtn ? checkInBtn.dataset.checkedIn === 'true' : false;
+  var hasCheckedOut = checkOutBtn ? checkOutBtn.dataset.checkedOut === 'true' : false;
 
   // Face modal elements
   var faceModal = document.getElementById('faceModal');
@@ -172,6 +186,20 @@ document.addEventListener('DOMContentLoaded', function(){
   var pendingAction = null; // 'checkin' or 'checkout'
 
   function updateButtons() {
+    if (!checkInBtn || !checkOutBtn) return;
+    if (!insideGeofence || !centerLat || !centerLng) {
+      checkInBtn.disabled = true;
+      checkInBtn.style.opacity = '0.5';
+      checkInBtn.style.background = 'var(--fill-secondary)';
+      checkInBtn.style.color = 'var(--text-secondary)';
+      checkInBtn.style.cursor = 'not-allowed';
+      checkOutBtn.disabled = true;
+      checkOutBtn.style.opacity = '0.5';
+      checkOutBtn.style.background = 'var(--fill-secondary)';
+      checkOutBtn.style.color = 'var(--text-secondary)';
+      checkOutBtn.style.cursor = 'not-allowed';
+      return;
+    }
     if (!hasCheckedIn) {
       checkInBtn.disabled = false;
       checkInBtn.style.opacity = '1';
@@ -250,7 +278,7 @@ document.addEventListener('DOMContentLoaded', function(){
       html += '<p style="font-size:13px;font-weight:500;margin:2px 0 0;color:var(--text-primary)">' + data.working_hours + '</p></div>';
     }
     html += '</div></div>';
-    attendanceSection.innerHTML = html;
+    if (attendanceSection) attendanceSection.innerHTML = html;
   }
 
   // --- Face Verification ---
@@ -523,6 +551,98 @@ document.addEventListener('DOMContentLoaded', function(){
   var currentGPSPosition = null;
   var isGPSVerified = false;
 
+  // --- Geofence Live Status ---
+  var centerLat = {{ center_latitude|default:'null' }};
+  var centerLng = {{ center_longitude|default:'null' }};
+  var GEOFENCE_RADIUS = {{ GEOFENCE_RADIUS|default:'null' }};
+  var insideGeofence = false;
+
+  var geofenceDistanceEl = document.getElementById('geofenceDistance');
+  var geofenceMessageEl = document.getElementById('geofenceMessage');
+  var geofenceStatusIcon = document.getElementById('geofenceStatusIcon');
+  var geofenceStatusText = document.getElementById('geofenceStatusText');
+
+  function haversineDistance(lat1, lon1, lat2, lon2) {
+    var R = 6371000;
+    var toRad = function(d) { return d * Math.PI / 180; };
+    var dLat = toRad(lat2 - lat1);
+    var dLon = toRad(lon2 - lon1);
+    var a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+            Math.sin(dLon/2) * Math.sin(dLon/2);
+    var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  }
+
+  function setGeofenceLoading() {
+    geofenceDistanceEl.textContent = '--';
+    geofenceStatusText.textContent = 'Loading location...';
+    geofenceStatusIcon.style.color = 'var(--text-muted)';
+    geofenceMessageEl.textContent = '';
+  }
+
+  function setGeofenceUnavailable(msg) {
+    geofenceDistanceEl.textContent = '--';
+    geofenceStatusText.textContent = 'GPS unavailable';
+    geofenceStatusIcon.style.color = '#F59E0B';
+    geofenceMessageEl.textContent = msg;
+    geofenceMessageEl.style.color = '#F59E0B';
+    insideGeofence = false;
+    updateButtons();
+  }
+
+  function updateGeofenceStatus(lat, lng) {
+    if (!centerLat || !centerLng) {
+      geofenceDistanceEl.textContent = '--';
+      geofenceStatusText.textContent = 'Center not configured';
+      geofenceStatusIcon.style.color = '#F59E0B';
+      geofenceMessageEl.textContent = 'Center location has not been configured yet. Please contact your administrator.';
+      geofenceMessageEl.style.color = '#F59E0B';
+      insideGeofence = false;
+      updateButtons();
+      return;
+    }
+
+    var dist = haversineDistance(lat, lng, centerLat, centerLng);
+    var rounded = Math.round(dist);
+    geofenceDistanceEl.textContent = rounded + 'm';
+    insideGeofence = dist <= GEOFENCE_RADIUS;
+
+    if (insideGeofence) {
+      geofenceStatusText.textContent = 'Inside Allowed Area';
+      geofenceStatusIcon.style.color = '#2FBF8F';
+      geofenceMessageEl.textContent = 'Inside allowed area';
+      geofenceMessageEl.style.color = '#2FBF8F';
+    } else {
+      geofenceStatusText.textContent = 'Outside Allowed Area';
+      geofenceStatusIcon.style.color = '#EF4444';
+      geofenceMessageEl.textContent = 'Distance: ' + rounded + 'm | Move within ' + GEOFENCE_RADIUS + 'm to mark attendance.';
+      geofenceMessageEl.style.color = '#EF4444';
+    }
+    updateButtons();
+  }
+
+  function pollGeofence() {
+    if (!navigator.geolocation) {
+      setGeofenceUnavailable('Browser does not support geolocation.');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      function(pos) {
+        updateGeofenceStatus(pos.coords.latitude, pos.coords.longitude);
+      },
+      function(err) {
+        var msgs = { 1: 'Location permission denied.', 2: 'GPS unavailable.', 3: 'GPS timed out.' };
+        setGeofenceUnavailable(msgs[err.code] || 'Unable to get your location.');
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  }
+
+  setGeofenceLoading();
+  pollGeofence();
+  setInterval(pollGeofence, 10000);
+
   function getGPSPosition() {
     return new Promise(function(resolve, reject) {
       if (!navigator.geolocation) {
@@ -602,15 +722,19 @@ document.addEventListener('DOMContentLoaded', function(){
       });
   }
 
-  checkInBtn.addEventListener('click', function() {
-    if (this.disabled) return;
-    handleAttendanceAction('checkin');
-  });
+  if (checkInBtn) {
+    checkInBtn.addEventListener('click', function() {
+      if (this.disabled) return;
+      handleAttendanceAction('checkin');
+    });
+  }
 
-  checkOutBtn.addEventListener('click', function() {
-    if (this.disabled) return;
-    handleAttendanceAction('checkout');
-  });
+  if (checkOutBtn) {
+    checkOutBtn.addEventListener('click', function() {
+      if (this.disabled) return;
+      handleAttendanceAction('checkout');
+    });
+  }
 
   var setupCenterBtn = document.getElementById('setupCenterBtn');
   setupCenterBtn.addEventListener('click', function() {
