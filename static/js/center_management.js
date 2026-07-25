@@ -654,13 +654,6 @@
     var spinner = document.getElementById('saveCenterBtnSpinner');
     var errorsDiv = document.getElementById('centerFormErrors');
 
-    var lat = document.getElementById('id_latitude').value;
-    var lng = document.getElementById('id_longitude').value;
-    if (!lat || !lng) {
-      showToast('Please select a location on the map.', 'warning');
-      return;
-    }
-
     clearFieldErrors();
     errorsDiv.classList.add('d-none');
     errorsDiv.textContent = '';
@@ -746,7 +739,9 @@
     } else {
       photoHtml = '<span class="cm-cell-muted">Pending</span>';
     }
-    var statusLower = (center.status || 'pending').toLowerCase();
+    var hasLocation = center.latitude && center.longitude;
+    var displayStatus = hasLocation ? 'Active' : 'Not Configured';
+    var statusLower = hasLocation ? 'active' : 'not-configured';
     var tr = document.createElement('tr');
     tr.setAttribute('data-id', center.id);
     tr.innerHTML =
@@ -754,7 +749,7 @@
       '<td class="cm-cell-muted">' + escapeHtml(center.city || '--') + '</td>' +
       '<td class="cm-cell-muted">' + escapeHtml(center.district) + '</td>' +
       '<td>' + photoHtml + '</td>' +
-      '<td><span class="cm-badge cm-badge-' + statusLower + '"><i class="bi bi-circle-fill"></i> ' + escapeHtml(center.status) + '</span></td>' +
+      '<td><span class="cm-badge cm-badge-' + statusLower + '"><i class="bi bi-circle-fill"></i> ' + displayStatus + '</span></td>' +
       '<td class="cm-action-cell">' +
       '<button class="cm-action-btn cm-action-edit" data-action="edit" title="Edit" aria-label="Edit ' + escapeHtml(center.center_name) + '"><i class="bi bi-pencil"></i></button>' +
       '<button class="cm-action-btn cm-action-delete" data-action="delete" title="Delete" aria-label="Delete ' + escapeHtml(center.center_name) + '"><i class="bi bi-trash"></i></button>' +

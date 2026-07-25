@@ -314,6 +314,7 @@ class CenterForm(forms.Form):
     def save(self):
         data = self.cleaned_data
         teacher = data.get('assigned_teacher')
+        has_location = data.get('latitude') is not None and data.get('longitude') is not None
 
         center = Center.objects.create(
             center_name=data['center_name'],
@@ -324,7 +325,7 @@ class CenterForm(forms.Form):
             longitude=data.get('longitude'),
             allowed_radius=data.get('allowed_radius', 100),
             assigned_teacher=teacher,
-            status=Center.Status.ACTIVE,
+            status=Center.Status.ACTIVE if has_location else Center.Status.NOT_CONFIGURED,
         )
         return center
 
@@ -337,13 +338,12 @@ class CenterForm(forms.Form):
         center.complete_address = data['complete_address']
         center.city = data['city']
         center.district = data['district']
-        if data.get('latitude'):
-            center.latitude = data['latitude']
-        if data.get('longitude'):
-            center.longitude = data['longitude']
+        center.latitude = data.get('latitude')
+        center.longitude = data.get('longitude')
         if data.get('allowed_radius'):
             center.allowed_radius = data['allowed_radius']
         center.assigned_teacher = teacher
-        center.status = Center.Status.ACTIVE
+        has_location = data.get('latitude') is not None and data.get('longitude') is not None
+        center.status = Center.Status.ACTIVE if has_location else Center.Status.NOT_CONFIGURED
         center.save()
         return center

@@ -7,6 +7,7 @@ class Center(models.Model):
         ACTIVE = 'Active', 'Active'
         INACTIVE = 'Inactive', 'Inactive'
         PENDING = 'Pending', 'Pending'
+        NOT_CONFIGURED = 'Not Configured', 'Not Configured'
 
     center_name = models.CharField(max_length=255)
     center_code = models.CharField(max_length=20, unique=True)

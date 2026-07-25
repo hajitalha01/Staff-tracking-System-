@@ -277,6 +277,21 @@
   color: #EF4444;
 }
 
+.cm-badge-pending {
+  background: #FEF3C7;
+  color: #D97706;
+}
+
+.cm-badge-inactive {
+  background: #F3F4F6;
+  color: #6B7280;
+}
+
+.cm-badge-not-configured {
+  background: #FFF7ED;
+  color: #EA580C;
+}
+
 /* Action cell */
 .cm-action-cell {
   text-align: center;

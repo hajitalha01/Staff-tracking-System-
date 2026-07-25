@@ -202,7 +202,7 @@
                       <span class="cm-cell-muted">Pending</span>
                       {% endif %}
                     </td>
-                    <td><span class="cm-badge cm-badge-{{ c.status|lower }}"><i class="bi bi-circle-fill"></i> {{ c.status }}</span></td>
+                    <td>{% if c.latitude and c.longitude %}<span class="cm-badge cm-badge-active"><i class="bi bi-circle-fill"></i> Active</span>{% else %}<span class="cm-badge cm-badge-not-configured"><i class="bi bi-circle-fill"></i> Not Configured</span>{% endif %}</td>
                     <td class="cm-action-cell">
                       <button class="cm-action-btn cm-action-edit" data-action="edit" title="Edit" aria-label="Edit {{ c.center_name }}">
                         <i class="bi bi-pencil"></i>
@@ -327,7 +327,7 @@
             <div class="row g-3 mt-1">
               <div class="col-12">
                 <div class="cm-field">
-                  <label class="cm-field-label">Center Location <span class="text-danger">*</span></label>
+                  <label class="cm-field-label">Center Location</label>
                   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
                     <button type="button" class="cm-btn cm-btn-outline" id="pickLocationBtn" style="display:inline-flex;align-items:center;gap:6px;">
                       <i class="bi bi-geo-alt-fill"></i> Pick Location on Map
@@ -336,7 +336,7 @@
                   </div>
                   <input type="hidden" name="latitude" id="id_latitude" value="">
                   <input type="hidden" name="longitude" id="id_longitude" value="">
-                  <small class="cm-field-hint">Click the button to place a marker on the map.</small>
+                  <small class="cm-field-hint">Optional. Click to pick a location on the map. Teacher can set location later via the app.</small>
                 </div>
               </div>
             </div>

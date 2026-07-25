@@ -6,7 +6,7 @@ from django.shortcuts import render
 from django.http import JsonResponse
 from django.contrib.auth.decorators import login_required
 from staff.models import StaffProfile
-from admin_panel.models import EmergencyAlert, Attendance, Notification, LocationChangeRequest
+from admin_panel.models import Center, EmergencyAlert, Attendance, Notification, LocationChangeRequest
 from django.utils import timezone
 from django.db.models import Count, Q, Sum
 from datetime import timedelta
@@ -70,12 +70,14 @@ def dashboard(request):
         ctx['can_reconfigure_location'] = staff.can_reconfigure_location
         ctx['center_latitude'] = float(center.latitude) if center.latitude else None
         ctx['center_longitude'] = float(center.longitude) if center.longitude else None
+        ctx['GEOFENCE_RADIUS'] = center.allowed_radius or GEOFENCE_RADIUS
     else:
         ctx['user_center'] = 'Not assigned'
         ctx['center_configured'] = False
         ctx['can_reconfigure_location'] = False
         ctx['center_latitude'] = None
         ctx['center_longitude'] = None
+        ctx['GEOFENCE_RADIUS'] = GEOFENCE_RADIUS
     ctx['show_set_center'] = not ctx['center_configured'] or ctx['can_reconfigure_location']
 
     today = timezone.localtime(timezone.now()).date()
@@ -191,21 +193,22 @@ def verify_location(request):
     except (ValueError, TypeError):
         return JsonResponse({'success': False, 'error': 'Invalid location data.'})
 
+    allowed_radius = center.allowed_radius or GEOFENCE_RADIUS
     inside, distance = is_inside_geofence(
         user_lat, user_lng,
         center.latitude, center.longitude,
-        GEOFENCE_RADIUS
+        allowed_radius
     )
 
     return JsonResponse({
         'success': True,
         'inside': inside,
         'distance': distance,
-        'allowed_radius': GEOFENCE_RADIUS,
+        'allowed_radius': allowed_radius,
         'center_latitude': float(center.latitude),
         'center_longitude': float(center.longitude),
         'center_name': center.center_name,
-        'message': f'You are {distance:.0f}m from {center.center_name} (allowed: {GEOFENCE_RADIUS}m).'
+        'message': f'You are {distance:.0f}m from {center.center_name} (allowed: {allowed_radius}m).'
     })
 
 
@@ -237,12 +240,15 @@ def check_in(request):
     user_lng = body.get('longitude')
     distance = None
     gps_verified = False
+    allowed_radius = GEOFENCE_RADIUS
     if user_lat is not None and user_lng is not None and profile.assigned_center and profile.assigned_center.latitude:
         try:
+            center = profile.assigned_center
+            allowed_radius = center.allowed_radius or GEOFENCE_RADIUS
             inside, distance = is_inside_geofence(
                 float(user_lat), float(user_lng),
-                profile.assigned_center.latitude, profile.assigned_center.longitude,
-                GEOFENCE_RADIUS
+                center.latitude, center.longitude,
+                allowed_radius
             )
             if inside:
                 gps_verified = True
@@ -252,7 +258,7 @@ def check_in(request):
     if distance is not None and not inside:
         return JsonResponse({
             'success': False,
-            'error': f'You are outside your assigned center ({distance:.0f}m). Move within {GEOFENCE_RADIUS}m to mark attendance.'
+            'error': f'You are outside your assigned center ({distance:.0f}m). Move within {allowed_radius}m to mark attendance.'
         })
 
     Attendance.objects.create(
@@ -309,15 +315,17 @@ def check_out(request):
 
     if user_lat is not None and user_lng is not None and attendance.center and attendance.center.latitude:
         try:
+            center = attendance.center
+            allowed_radius = center.allowed_radius or GEOFENCE_RADIUS
             inside, distance = is_inside_geofence(
                 float(user_lat), float(user_lng),
-                attendance.center.latitude, attendance.center.longitude,
-                GEOFENCE_RADIUS
+                center.latitude, center.longitude,
+                allowed_radius
             )
             if not inside:
                 return JsonResponse({
                     'success': False,
-                    'error': f'You are outside your assigned center ({distance:.0f}m). Move within {GEOFENCE_RADIUS}m to mark attendance.'
+                    'error': f'You are outside your assigned center ({distance:.0f}m). Move within {allowed_radius}m to mark attendance.'
                 })
         except (ValueError, TypeError):
             pass
@@ -467,6 +475,7 @@ def setup_center_location(request):
     center.gps_accuracy = gps_accuracy
     center.configured_by = user
     center.configured_at = timezone.now()
+    center.status = Center.Status.ACTIVE
     center.save()
 
     if profile.can_reconfigure_location:
