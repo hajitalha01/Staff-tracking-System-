@@ -161,6 +161,32 @@ body.sidebar-hover .dash-sidebar .brand-text,
   max-width: 200px;
 }
 
+/* Sidebar logo image */
+.sidebar-logo-img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  display: block;
+}
+.brand-icon-logo {
+  width: auto !important;
+  height: auto !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+}
+@media (max-width: 991.98px) {
+  .sidebar-logo-img {
+    width: 50px;
+    height: 50px;
+  }
+}
+@media (max-width: 767.98px) {
+  .sidebar-logo-img {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 /* Navigation */
 .dash-sidebar .sidebar-nav {
   flex: 1;

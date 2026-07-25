@@ -1,3 +1,4 @@
+{% load static %}
 <!-- ============================================================
   admin_sidebar.html — Reusable Admin Sidebar
   ============================================================
@@ -12,8 +13,8 @@
 
   <!-- ===== Brand / Logo ===== -->
   <a href="{% url 'admin_dashboard' %}" class="sidebar-brand" aria-label="SRSP Dashboard home">
-    <span class="brand-icon" aria-hidden="true">
-      <i class="fas fa-map-pin"></i>
+    <span class="brand-icon brand-icon-logo" aria-hidden="true">
+      <img src="{% static 'images/logo/srsp-logo.png' %}" alt="SRSP" class="sidebar-logo-img" onerror="this.onerror=null;var i=document.createElement('i');i.className='fas fa-map-pin';this.parentNode.replaceChild(i,this)">
     </span>
     <span class="brand-text">SRSP System</span>
   </a>
