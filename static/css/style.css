@@ -461,7 +461,13 @@ body.sidebar-hover .sidebar-user .flex-grow-1,
 .sidebar-nav {
   flex: 1;
   padding: var(--space-md) var(--space-sm);
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.sidebar-nav::-webkit-scrollbar {
+  display: none;
 }
 .sidebar-link {
   display: flex;
