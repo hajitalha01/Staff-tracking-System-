@@ -1033,7 +1033,247 @@ body.sidebar-hover .sidebar-link span,
 }
 
 /* ============================================================
-   22. Admin Dashboard
+   22. Forgot Password Modal
+   ============================================================ */
+
+.fp-modal-content {
+  border: none;
+  border-radius: 18px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.18);
+  padding: 30px;
+  background: #fff;
+  position: relative;
+}
+
+.fp-close-btn {
+  position: absolute;
+  top: 30px;
+  right: 30px;
+  z-index: 2;
+}
+
+.fp-title {
+  font-size: 1.375rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+  padding-right: 32px;
+}
+
+.fp-subtitle {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  margin-bottom: 24px;
+  line-height: 1.5;
+}
+
+.fp-field {
+  margin-bottom: 18px;
+}
+
+.fp-label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+.fp-input.form-control {
+  border: 0.5px solid var(--border-strong);
+  font-size: 0.875rem;
+  min-height: 42px;
+  padding: 0.6rem 0.875rem;
+  color: var(--text-primary);
+  background: var(--surface-2);
+  font-family: inherit;
+  outline: none;
+  box-shadow: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  line-height: 1.5;
+}
+
+.fp-input.form-control:focus {
+  border-color: var(--srsp-accent);
+  box-shadow: 0 0 0 3px rgba(47, 191, 143, 0.12);
+}
+
+.fp-input.form-control:focus.is-invalid {
+  border-color: var(--text-danger);
+  box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.15);
+}
+
+.fp-input.form-control::placeholder {
+  color: var(--text-muted);
+}
+
+.fp-input.form-control.is-invalid {
+  border-color: var(--text-danger);
+  box-shadow: 0 0 0 3px rgba(192, 57, 43, 0.1);
+}
+
+.input-group:has(.fp-pw-toggle) .fp-input.form-control {
+  border-right: none;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.fp-pw-toggle {
+  background: var(--surface-2) !important;
+  border: 0.5px solid var(--border-strong) !important;
+  border-left: none !important;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: color 0.2s ease;
+  padding: 0.6rem 0.75rem;
+}
+
+.fp-pw-toggle:hover {
+  color: var(--text-secondary);
+}
+
+.fp-invalid-feedback {
+  display: none;
+  font-size: 0.75rem;
+  color: var(--text-danger);
+  margin-top: 4px;
+}
+
+.fp-input.form-control.is-invalid ~ .fp-invalid-feedback {
+  display: block;
+}
+
+.fp-error-alert {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: rgba(192, 57, 43, 0.08);
+  border: 0.5px solid var(--text-danger);
+  border-radius: var(--radius-md);
+  color: var(--text-danger);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  margin-bottom: 20px;
+}
+
+.fp-error-alert i {
+  font-size: 1rem;
+}
+
+.fp-success-message {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: rgba(47, 191, 143, 0.1);
+  border: 0.5px solid var(--srsp-accent);
+  border-radius: var(--radius-md);
+  color: var(--srsp-accent);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  margin-bottom: 20px;
+}
+
+.fp-success-message i {
+  font-size: 1rem;
+}
+
+.fp-password-section {
+  display: none;
+}
+
+.fp-password-section.revealed {
+  display: block;
+  animation: fpSlideDown 0.4s ease;
+}
+
+@keyframes fpSlideDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.fp-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.fp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0.6rem 1.5rem;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-family: inherit;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  min-height: 42px;
+  line-height: 1.4;
+}
+
+.fp-btn-cancel {
+  background: var(--surface-3);
+  color: var(--text-secondary);
+}
+
+.fp-btn-cancel:hover {
+  background: var(--border);
+}
+
+.fp-btn-verify,
+.fp-btn-reset {
+  background: var(--srsp-accent);
+  color: var(--srsp-primary-dark);
+  box-shadow: 0 2px 8px rgba(47, 191, 143, 0.25);
+}
+
+.fp-btn-verify:hover,
+.fp-btn-reset:hover {
+  background: var(--srsp-accent-hover);
+  box-shadow: 0 4px 14px rgba(47, 191, 143, 0.35);
+  transform: translateY(-1px);
+}
+
+/* Fade + scale open/close animation */
+.modal.fade .modal-dialog {
+  transform: scale(0.92);
+  transition: transform 0.2s ease-out, opacity 0.2s ease-out;
+}
+
+.modal.show .modal-dialog {
+  transform: scale(1);
+}
+
+/* Responsive */
+@media (max-width: 575.98px) {
+  .fp-modal-content {
+    padding: 24px;
+    margin: 12px;
+  }
+  .fp-close-btn {
+    top: 24px;
+    right: 24px;
+  }
+  .fp-title {
+    font-size: 1.25rem;
+  }
+  .fp-actions {
+    flex-direction: column;
+  }
+  .fp-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* ============================================================
+   23. Admin Dashboard
    ============================================================ */
 
 /* Attendance overview progress bar */
@@ -1134,7 +1374,7 @@ body.sidebar-hover .sidebar-link span,
 .table-striped-soft tbody tr:nth-child(even) { background: var(--surface-3); }
 
 /* ============================================================
-   23. Staff Management
+   24. Staff Management
    ============================================================ */
 
 /* Avatar thumbnails for tables */
@@ -1196,7 +1436,7 @@ body.sidebar-hover .sidebar-link span,
   color: var(--text-primary);
 }
 
-/* ===== 24. Pagination Wrapper ===== */
+/* =====    25. Pagination Wrapper ===== */
 .pagination-nav {
   display: flex;
   justify-content: space-between;
@@ -1235,7 +1475,7 @@ body.sidebar-hover .sidebar-link span,
   color: var(--text-secondary);
 }
 
-/* ===== 25. Responsive Table Helpers ===== */
+/* =====    26. Responsive Table Helpers ===== */
 @media (max-width: 767.98px) {
   .filter-bar .form-control,
   .filter-bar .form-select {
@@ -1259,7 +1499,7 @@ body.sidebar-hover .sidebar-link span,
 }
 
 /* ============================================================
-   26. Center Management / Map
+   27. Center Management / Map
    ============================================================ */
 
 /* Map container for management pages */

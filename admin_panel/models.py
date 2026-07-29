@@ -146,6 +146,7 @@ class Notification(models.Model):
         EMERGENCY = 'emergency', 'Emergency Alert'
         ATTENDANCE = 'attendance', 'Attendance'
         INFO = 'info', 'Information'
+        PASSWORD_CHANGED = 'password_changed', 'Password Changed'
 
     staff = models.ForeignKey(
         settings.AUTH_USER_MODEL,

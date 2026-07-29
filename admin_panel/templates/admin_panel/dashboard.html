@@ -12,7 +12,7 @@
         <p style="font-size:13px;color:var(--text-secondary);margin:2px 0 0">Welcome back, admin</p>
       </div>
       <div style="display:flex;align-items:center;gap:10px">
-        <a href="{% url 'admin_notifications' %}" style="text-decoration:none;color:inherit"><i class="ti ti-bell" style="font-size:18px;color:var(--text-secondary)"></i></a>
+        <a href="{% url 'admin_notifications' %}" class="topbar-icon-btn position-relative" title="Notifications"><i class="fas fa-bell"></i><span class="badge-count">{{ unread_notifications_count }}</span></a>
         <div style="width:30px;height:30px;border-radius:50%;background:var(--bg-accent);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;color:var(--text-accent)">AU</div>
       </div>
     </div>
