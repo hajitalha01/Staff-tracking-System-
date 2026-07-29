@@ -48,7 +48,7 @@
       </nav>
 
       <div class="sidebar-footer">
-        <a href="{% url 'login' %}" class="nav-link logout-link">
+        <a href="{% url 'logout' %}" class="nav-link logout-link">
           <i class="bi bi-box-arrow-right"></i><span>Logout</span>
         </a>
       </div>
@@ -102,7 +102,7 @@
               <li><a class="dropdown-item py-2 px-3" href="{% url 'admin_profile' %}"><i class="bi bi-person-circle me-2"></i>Change Location Requests</a></li>
               <li><a class="dropdown-item py-2 px-3" href="{% url 'admin_notifications' %}"><i class="bi bi-gear me-2"></i>Settings</a></li>
               <li><hr class="dropdown-divider my-1"></li>
-              <li><a class="dropdown-item py-2 px-3 text-danger" href="{% url 'login' %}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+              <li><a class="dropdown-item py-2 px-3 text-danger" href="{% url 'logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
             </ul>
           </div>
 
