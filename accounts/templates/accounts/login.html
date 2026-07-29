@@ -148,7 +148,7 @@
                 Remember me
               </label>
             </div>
-            <a href="#" class="text-decoration-none" style="font-size:0.8125rem;color:var(--srsp-accent)">
+            <a href="#" class="text-decoration-none" style="font-size:0.8125rem;color:var(--srsp-accent)" data-bs-toggle="modal" data-bs-target="#forgotPasswordModal">
               Forgot password?
             </a>
           </div>
@@ -171,6 +171,91 @@
 
       </div>
 
+    </div>
+  </div>
+
+  <!-- ===== Forgot Password Modal ===== -->
+  <div class="modal fade" id="forgotPasswordModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:500px">
+      <div class="modal-content fp-modal-content">
+
+        <button type="button" class="btn-close fp-close-btn" data-bs-dismiss="modal" aria-label="Close"></button>
+
+        <h3 class="fp-title">Reset Password</h3>
+        <p class="fp-subtitle">Verify your identity before changing your password.</p>
+
+        <form id="fpForm" novalidate>
+
+          <div class="fp-field">
+            <label for="fpUsername" class="fp-label">Username</label>
+            <input type="text" id="fpUsername" class="form-control fp-input" placeholder="Enter your username" autocomplete="off">
+            <div class="fp-invalid-feedback" id="fpUsernameError">Please enter your username.</div>
+          </div>
+
+          <div class="fp-field">
+            <label for="fpCNIC" class="fp-label">CNIC Number</label>
+            <input type="text" id="fpCNIC" class="form-control fp-input" placeholder="XXXXX-XXXXXXX-X" autocomplete="off" inputmode="numeric">
+            <div class="fp-invalid-feedback" id="fpCNICError">Please enter your CNIC number.</div>
+          </div>
+
+          <!-- Error alert -->
+          <div class="fp-error-alert" id="fpErrorAlert">
+            <i class="fas fa-exclamation-circle"></i>
+            <span id="fpErrorText"></span>
+          </div>
+
+          <!-- Success message -->
+          <div class="fp-success-message" id="fpSuccessMsg">
+            <i class="fas fa-check-circle"></i>
+            <span>Identity verified successfully.</span>
+          </div>
+
+          <!-- Password section (hidden until CNIC verified) -->
+          <div class="fp-password-section" id="fpPasswordSection">
+
+            <div class="fp-field">
+              <label for="fpNewPassword" class="fp-label">New Password</label>
+              <div class="input-group">
+                <input type="password" id="fpNewPassword" class="form-control border-end-0 fp-input" placeholder="Enter new password" autocomplete="new-password">
+                <button type="button" class="input-group-text border-start-0 fp-pw-toggle" tabindex="-1">
+                  <i class="fas fa-eye"></i>
+                </button>
+              </div>
+              <div class="fp-invalid-feedback" id="fpNewPasswordError">Please enter a new password.</div>
+            </div>
+
+            <div class="fp-field">
+              <label for="fpConfirmPassword" class="fp-label">Confirm Password</label>
+              <div class="input-group">
+                <input type="password" id="fpConfirmPassword" class="form-control border-end-0 fp-input" placeholder="Confirm new password" autocomplete="new-password">
+                <button type="button" class="input-group-text border-start-0 fp-pw-toggle" tabindex="-1">
+                  <i class="fas fa-eye"></i>
+                </button>
+              </div>
+              <div class="fp-invalid-feedback" id="fpConfirmPasswordError">Please confirm your new password.</div>
+              <div class="fp-invalid-feedback" id="fpMatchError">Passwords do not match.</div>
+            </div>
+
+            <div class="fp-success-message" id="fpResetSuccessMsg">
+              <i class="fas fa-check-circle"></i>
+              <span>Password changed successfully. Please login using your new password.</span>
+            </div>
+
+            <div class="fp-actions" id="fpResetActions">
+              <button type="button" class="fp-btn fp-btn-cancel" data-bs-dismiss="modal">Cancel</button>
+              <button type="button" class="fp-btn fp-btn-reset" id="fpResetBtn">Reset Password</button>
+            </div>
+
+          </div>
+
+          <!-- Verify button (visible before verification) -->
+          <div class="fp-actions" id="fpVerifyActions">
+            <button type="button" class="fp-btn fp-btn-verify" id="fpVerifyBtn">Verify Identity</button>
+          </div>
+
+        </form>
+
+      </div>
     </div>
   </div>
 
@@ -270,6 +355,230 @@
     loginBtn.disabled = true;
     loginBtnText.textContent = 'Logging in...';
     loginBtnSpinner.classList.remove('d-none');
+  });
+
+})();
+</script>
+
+<script>
+(function() {
+  'use strict';
+
+  var fpUsername = document.getElementById('fpUsername');
+  var fpCNIC = document.getElementById('fpCNIC');
+  var fpNewPassword = document.getElementById('fpNewPassword');
+  var fpConfirmPassword = document.getElementById('fpConfirmPassword');
+  var fpVerifyBtn = document.getElementById('fpVerifyBtn');
+  var fpResetBtn = document.getElementById('fpResetBtn');
+
+  var fpUsernameError = document.getElementById('fpUsernameError');
+  var fpCNICError = document.getElementById('fpCNICError');
+  var fpNewPasswordError = document.getElementById('fpNewPasswordError');
+  var fpConfirmPasswordError = document.getElementById('fpConfirmPasswordError');
+  var fpMatchError = document.getElementById('fpMatchError');
+
+  var fpErrorAlert = document.getElementById('fpErrorAlert');
+  var fpErrorText = document.getElementById('fpErrorText');
+  var fpSuccessMsg = document.getElementById('fpSuccessMsg');
+  var fpPasswordSection = document.getElementById('fpPasswordSection');
+  var fpVerifyActions = document.getElementById('fpVerifyActions');
+  var fpResetSuccessMsg = document.getElementById('fpResetSuccessMsg');
+  var fpResetActions = document.getElementById('fpResetActions');
+
+  // ----- CSRF helper -----
+  function fpGetCsrfToken() {
+    var cookies = document.cookie.split(';');
+    for (var i = 0; i < cookies.length; i++) {
+      var c = cookies[i].trim();
+      if (c.indexOf('csrftoken=') === 0) {
+        return decodeURIComponent(c.substring(10));
+      }
+    }
+    return '';
+  }
+
+  // ----- Error alert helpers -----
+  function fpShowErrorAlert(msg) {
+    fpErrorText.textContent = msg;
+    fpErrorAlert.style.display = 'flex';
+  }
+
+  function fpHideErrorAlert() {
+    fpErrorAlert.style.display = 'none';
+  }
+
+  // ----- Field error helpers -----
+  function fpShowError(input, el) {
+    input.classList.add('is-invalid');
+    el.style.display = 'block';
+  }
+
+  function fpClearError(input, el) {
+    input.classList.remove('is-invalid');
+    el.style.display = 'none';
+  }
+
+  function fpClearAllErrors() {
+    [fpUsername, fpCNIC, fpNewPassword, fpConfirmPassword].forEach(function(el) {
+      if (el) el.classList.remove('is-invalid');
+    });
+    [fpUsernameError, fpCNICError, fpNewPasswordError, fpConfirmPasswordError, fpMatchError].forEach(function(el) {
+      if (el) el.style.display = 'none';
+    });
+    fpHideErrorAlert();
+  }
+
+  // ----- Clear errors on input -----
+  fpUsername.addEventListener('input', function() { fpClearError(fpUsername, fpUsernameError); fpHideErrorAlert(); });
+  fpCNIC.addEventListener('input', function() { fpClearError(fpCNIC, fpCNICError); fpHideErrorAlert(); });
+  fpNewPassword.addEventListener('input', function() { fpClearError(fpNewPassword, fpNewPasswordError); });
+  fpConfirmPassword.addEventListener('input', function() {
+    fpClearError(fpConfirmPassword, fpConfirmPasswordError);
+    fpMatchError.style.display = 'none';
+  });
+
+  // ----- Password toggles -----
+  document.querySelectorAll('.fp-pw-toggle').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var input = this.parentNode.querySelector('.fp-input');
+      var icon = this.querySelector('i');
+      if (!input || !icon) return;
+      var isPassword = input.getAttribute('type') === 'password';
+      input.setAttribute('type', isPassword ? 'text' : 'password');
+      icon.className = isPassword ? 'fas fa-eye-slash' : 'fas fa-eye';
+    });
+  });
+
+  // ----- Verify Identity -----
+  fpVerifyBtn.addEventListener('click', function() {
+    fpClearError(fpUsername, fpUsernameError);
+    fpClearError(fpCNIC, fpCNICError);
+    fpHideErrorAlert();
+
+    var valid = true;
+
+    if (!fpUsername.value.trim()) {
+      fpShowError(fpUsername, fpUsernameError);
+      valid = false;
+    }
+
+    if (!fpCNIC.value.trim()) {
+      fpShowError(fpCNIC, fpCNICError);
+      valid = false;
+    }
+
+    if (!valid) return;
+
+    fpVerifyBtn.disabled = true;
+    fpVerifyBtn.textContent = 'Verifying...';
+
+    fetch('/verify-identity/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': fpGetCsrfToken()
+      },
+      body: JSON.stringify({
+        username: fpUsername.value.trim(),
+        cnic: fpCNIC.value.trim()
+      })
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+      fpVerifyBtn.disabled = false;
+      fpVerifyBtn.textContent = 'Verify Identity';
+
+      if (data.success) {
+        fpSuccessMsg.style.display = 'flex';
+        fpVerifyActions.style.display = 'none';
+        fpPasswordSection.classList.add('revealed');
+      } else {
+        fpShowErrorAlert(data.error || 'Invalid Username or CNIC.');
+      }
+    })
+    .catch(function() {
+      fpVerifyBtn.disabled = false;
+      fpVerifyBtn.textContent = 'Verify Identity';
+      fpShowErrorAlert('An error occurred. Please try again.');
+    });
+  });
+
+  // ----- Reset Password -----
+  fpResetBtn.addEventListener('click', function(e) {
+    e.preventDefault();
+    fpClearAllErrors();
+
+    var valid = true;
+
+    if (!fpNewPassword.value.trim()) {
+      fpShowError(fpNewPassword, fpNewPasswordError);
+      valid = false;
+    }
+
+    if (!fpConfirmPassword.value.trim()) {
+      fpShowError(fpConfirmPassword, fpConfirmPasswordError);
+      valid = false;
+    }
+
+    if (valid && fpNewPassword.value !== fpConfirmPassword.value) {
+      fpShowError(fpConfirmPassword, fpMatchError);
+      valid = false;
+    }
+
+    if (!valid) return;
+
+    fpResetBtn.disabled = true;
+    fpResetBtn.textContent = 'Resetting...';
+
+    fetch('/reset-password/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': fpGetCsrfToken()
+      },
+      body: JSON.stringify({
+        username: fpUsername.value.trim(),
+        cnic: fpCNIC.value.trim(),
+        new_password: fpNewPassword.value,
+        confirm_password: fpConfirmPassword.value
+      })
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+      fpResetBtn.disabled = false;
+      fpResetBtn.textContent = 'Reset Password';
+
+      if (data.success) {
+        fpResetActions.style.display = 'none';
+        fpResetSuccessMsg.style.display = 'flex';
+        setTimeout(function() {
+          var modal = bootstrap.Modal.getInstance(document.getElementById('forgotPasswordModal'));
+          if (modal) modal.hide();
+        }, 2000);
+      } else {
+        fpShowErrorAlert(data.error || 'Unable to reset password. Please try again.');
+      }
+    })
+    .catch(function() {
+      fpResetBtn.disabled = false;
+      fpResetBtn.textContent = 'Reset Password';
+      fpShowErrorAlert('Unable to reset password. Please try again.');
+    });
+  });
+
+  // ----- Reset modal on close -----
+  document.getElementById('forgotPasswordModal').addEventListener('hidden.bs.modal', function() {
+    fpClearAllErrors();
+    [fpUsername, fpCNIC, fpNewPassword, fpConfirmPassword].forEach(function(el) { if (el) el.value = ''; });
+    fpSuccessMsg.style.display = 'none';
+    fpResetSuccessMsg.style.display = 'none';
+    fpResetActions.style.display = 'flex';
+    fpPasswordSection.classList.remove('revealed');
+    fpVerifyActions.style.display = 'block';
+    fpVerifyBtn.disabled = false;
+    fpVerifyBtn.textContent = 'Verify Identity';
+    fpResetBtn.disabled = false;
+    fpResetBtn.textContent = 'Reset Password';
   });
 
 })();
