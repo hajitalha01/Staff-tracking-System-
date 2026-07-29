@@ -13,7 +13,20 @@
       </div>
       <div style="display:flex;align-items:center;gap:10px">
         <a href="{% url 'admin_notifications' %}" class="topbar-icon-btn position-relative" title="Notifications"><i class="fas fa-bell"></i><span class="badge-count">{{ unread_notifications_count }}</span></a>
-        <div style="width:30px;height:30px;border-radius:50%;background:var(--bg-accent);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;color:var(--text-accent)">AU</div>
+        <a href="{% url 'admin_alerts' %}" class="topbar-icon-btn position-relative" title="Emergency Alerts"><i class="fas fa-exclamation-triangle" style="color:var(--text-danger)"></i><span class="badge-count" style="background:#EF4444;">{{ emergency_alerts_count|default:"0" }}</span></a>
+        <div style="width:1px;height:24px;background:var(--border)" aria-hidden="true"></div>
+        <div class="dropdown">
+          <button class="topbar-icon-btn dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="User menu" style="width:auto;padding:0 0.25rem;gap:0.5rem">
+            <div class="d-flex align-items-center justify-content-center rounded-circle flex-shrink-0" style="width:30px;height:30px;background:var(--bg-accent);color:var(--text-accent);font-size:0.75rem;font-weight:600">{% firstof request.user.get_initials "AD" %}</div>
+            <span class="d-none d-md-inline text-truncate" style="font-size:0.8125rem;font-weight:500;max-width:100px;color:var(--text-primary)">{% firstof request.user.get_full_name "Admin" %}</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 py-1" style="min-width:180px;border-radius:var(--radius-lg)">
+            <li><a class="dropdown-item d-flex align-items-center gap-2 py-2 px-3" href="{% url 'admin_profile' %}" style="font-size:0.8125rem"><i class="fas fa-user-circle" style="width:1rem;color:var(--text-muted)"></i>Change Location Requests</a></li>
+            <li><a class="dropdown-item d-flex align-items-center gap-2 py-2 px-3" href="{% url 'admin_notifications' %}" style="font-size:0.8125rem"><i class="fas fa-cog" style="width:1rem;color:var(--text-muted)"></i>Settings</a></li>
+            <li><hr class="dropdown-divider my-1"></li>
+            <li><a class="dropdown-item d-flex align-items-center gap-2 py-2 px-3" href="{% url 'login' %}" style="font-size:0.8125rem;color:var(--text-danger)"><i class="fas fa-sign-out-alt" style="width:1rem"></i>Log out</a></li>
+          </ul>
+        </div>
       </div>
     </div>
 
