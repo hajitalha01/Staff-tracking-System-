@@ -28,4 +28,5 @@ urlpatterns = [
     path('profile/', views.profile_settings, name='admin_profile'),
     path('profile/location-change/<int:request_id>/status/', views.update_location_request_status, name='admin_location_request_status'),
     path('settings/', views.admin_settings, name='admin_settings'),
+    path('notifications/counts/json/', views.get_notification_counts_json, name='admin_notification_counts_json'),
 ]

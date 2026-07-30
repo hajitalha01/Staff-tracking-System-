@@ -1607,3 +1607,55 @@ def export_reports_pdf(request):
     response = HttpResponse(buffer, content_type='application/pdf')
     response['Content-Disposition'] = f'attachment; filename="attendance_report_{today}.pdf"'
     return response
+
+
+@login_required
+@user_passes_test(admin_required)
+def get_notification_counts_json(request):
+    unread_count = Notification.objects.filter(is_read=False).count()
+    emergency_count = EmergencyAlert.objects.filter(
+        status__in=[EmergencyAlert.Status.PENDING, EmergencyAlert.Status.IN_PROGRESS]
+    ).count()
+    notifications = Notification.objects.select_related('staff').all()[:10]
+    latest = Notification.objects.order_by('-id').first()
+
+    emergency_qs = EmergencyAlert.objects.select_related(
+        'staff__staff_profile', 'assigned_center'
+    ).order_by('-id')[:5]
+    max_emergency_id = emergency_qs.first().id if emergency_qs else 0
+    emergency_list = []
+    for e in emergency_qs:
+        photo_url = None
+        try:
+            sp = getattr(e.staff, 'staff_profile', None)
+            if sp and sp.profile_photo:
+                photo_url = sp.profile_photo.url
+        except Exception:
+            pass
+        emergency_list.append({
+            'id': e.id,
+            'teacher_name': e.staff.full_name,
+            'teacher_photo': photo_url,
+            'center_name': e.assigned_center.center_name if e.assigned_center else 'N/A',
+            'center_address': e.assigned_center.complete_address if e.assigned_center else 'N/A',
+            'message': e.alert_message,
+            'created_at': e.created_at.isoformat(),
+        })
+
+    notif_list = []
+    for n in notifications:
+        notif_list.append({
+            'id': n.id,
+            'type': n.notification_type,
+            'message': n.message,
+            'time': n.created_at.strftime('%b %d, %Y %H:%M'),
+            'is_read': n.is_read,
+        })
+    return JsonResponse({
+        'unread_notifications_count': unread_count,
+        'emergency_alerts_count': emergency_count,
+        'max_notification_id': latest.id if latest else 0,
+        'max_emergency_id': max_emergency_id,
+        'emergency_alerts': emergency_list,
+        'notifications': notif_list,
+    })
