@@ -218,3 +218,17 @@ class LocationChangeRequest(models.Model):
     def __str__(self):
         name = self.teacher.get_full_name() or self.teacher.username
         return f'{name} - {self.center.center_name} ({self.status})'
+
+
+class AdminNotificationSettings(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='notification_settings',
+    )
+    email_notifications = models.BooleanField(default=True)
+    emergency_alerts = models.BooleanField(default=True)
+    attendance_alerts = models.BooleanField(default=True)
+
+    def __str__(self):
+        return f'{self.user.full_name} - Notification Settings'

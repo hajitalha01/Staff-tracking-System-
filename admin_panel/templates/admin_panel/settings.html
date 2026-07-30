@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — Admin</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+  <link rel="stylesheet" href="{% static 'css/admin_dashboard.css' %}">
+  <style>
+    .btn-settings-action {
+      background: #22c55e;
+      border: 1px solid #22c55e;
+      color: #ffffff;
+      transition: all 0.25s ease;
+    }
+    .btn-settings-action:hover {
+      background: #16a34a;
+      border-color: #16a34a;
+      color: #ffffff;
+    }
+    .dash-content .form-check-input[role="switch"] {
+      background-color: #d1d5db;
+      border-color: #d1d5db;
+      background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23fff'/%3e%3c/svg%3e");
+      cursor: pointer;
+      transition: background-color 0.25s ease, border-color 0.25s ease, background-position 0.15s ease-in-out;
+    }
+    .dash-content .form-check-input[role="switch"]:checked {
+      background-color: #22c55e;
+      border-color: #22c55e;
+    }
+    .dash-content .form-check-input[role="switch"]:checked:hover {
+      background-color: #16a34a;
+      border-color: #16a34a;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="dash-wrapper">
+
+    <aside class="dash-sidebar" id="sidebar">
+
+      <div class="sidebar-brand">
+        <div class="brand-icon brand-icon-logo">
+          <img src="{% static 'images/logo/srsp-logo.png' %}" alt="SRSP" class="sidebar-logo-img" onerror="this.onerror=null;var i=document.createElement('i');i.className='bi bi-heart-pulse-fill';this.parentNode.replaceChild(i,this)">
+        </div>
+        <span class="brand-text">NGO System</span>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul class="nav-list">
+          <li><a href="{% url 'admin_dashboard' %}" class="nav-link"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a></li>
+          <li><a href="{% url 'admin_staff' %}" class="nav-link"><i class="bi bi-people"></i><span>Staff Management</span></a></li>
+          <li><a href="{% url 'admin_centers' %}" class="nav-link"><i class="bi bi-building"></i><span>Center Management</span></a></li>
+          <li><a href="{% url 'admin_attendance' %}" class="nav-link"><i class="bi bi-calendar-check"></i><span>Attendance</span></a></li>
+          <li><a href="{% url 'admin_reports' %}" class="nav-link"><i class="bi bi-file-earmark-text"></i><span>Reports</span></a></li>
+          <li><a href="{% url 'admin_alerts' %}" class="nav-link"><i class="bi bi-exclamation-triangle"></i><span>Emergency Alerts</span></a></li>
+          <li><a href="{% url 'admin_notifications' %}" class="nav-link"><i class="bi bi-bell"></i><span>Notifications</span></a></li>
+          <li><a href="{% url 'admin_profile' %}" class="nav-link"><i class="bi bi-person-circle"></i><span>Change Location Requests</span></a></li>
+          <li><a href="{% url 'admin_settings' %}" class="nav-link active"><i class="bi bi-gear"></i><span>Settings</span></a></li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="{% url 'logout' %}" class="nav-link logout-link">
+          <i class="bi bi-box-arrow-right"></i><span>Logout</span>
+        </a>
+      </div>
+
+    </aside>
+
+    <div class="dash-main">
+
+      <header class="dash-topbar">
+
+        <div class="topbar-left">
+          <button class="sidebar-toggle d-lg-none" id="sidebarToggle" aria-label="Toggle sidebar">
+            <i class="bi bi-list"></i>
+          </button>
+          <div class="topbar-title">
+            <h4>Settings</h4>
+            <p>System configuration</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+
+          <a href="{% url 'admin_notifications' %}" class="topbar-icon-btn position-relative" title="Notifications">
+            <i class="bi bi-bell-fill"></i>
+            <span class="badge-count">{{ unread_notifications_count }}</span>
+          </a>
+
+          <a href="{% url 'admin_alerts' %}" class="topbar-icon-btn position-relative" title="Emergency Alerts">
+            <i class="bi bi-exclamation-triangle-fill text-danger"></i>
+            <span class="badge-count" style="background:#EF4444;">{{ emergency_alerts_count|default:"0" }}</span>
+          </a>
+
+          <div class="topbar-separator"></div>
+
+          <div class="date-picker">
+            <i class="bi bi-calendar3"></i>
+            <span id="currentDate"></span>
+          </div>
+
+          <div class="topbar-separator"></div>
+
+          <div class="dropdown">
+            <button class="profile-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <div class="profile-avatar">{{ user_initials|default:"AD" }}</div>
+              <div class="profile-info d-none d-md-block">
+                <span class="profile-name">{{ user.get_full_name|default:"Admin" }}</span>
+                <span class="profile-role">{{ user_role|default:"Administrator" }}</span>
+              </div>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 py-1" style="min-width:180px;border-radius:12px;">
+              <li><a class="dropdown-item py-2 px-3" href="{% url 'admin_profile' %}"><i class="bi bi-person-circle me-2"></i>Change Location Requests</a></li>
+              <li><a class="dropdown-item py-2 px-3" href="{% url 'admin_settings' %}"><i class="bi bi-gear me-2"></i>Settings</a></li>
+              <li><hr class="dropdown-divider my-1"></li>
+              <li><a class="dropdown-item py-2 px-3 text-danger" href="{% url 'logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+            </ul>
+          </div>
+
+        </div>
+
+      </header>
+
+      <!-- Breadcrumbs -->
+      <nav aria-label="breadcrumb" class="px-4 pt-3 pb-0">
+        <ol class="breadcrumb mb-0 small">
+          <li class="breadcrumb-item"><a href="{% url 'admin_dashboard' %}">Dashboard</a></li>
+          <li class="breadcrumb-item active" aria-current="page">Settings</li>
+        </ol>
+      </nav>
+
+      <div class="dash-content">
+
+        {% if messages %}
+          {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show rounded-3" role="alert">
+              <i class="bi bi-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' %}exclamation-circle{% else %}info-circle{% endif %} me-2"></i>
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+
+        <div class="row g-4">
+
+          <div class="col-lg-6">
+
+            <!-- Profile Card -->
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+              <div class="card-header bg-transparent border-bottom-0 pt-4 px-4">
+                <h5 class="card-title mb-1"><i class="bi bi-person-circle me-2"></i>Profile</h5>
+                <p class="text-muted small mb-0">Update your personal information</p>
+              </div>
+              <div class="card-body px-4 pb-4">
+                <form method="post">
+                  {% csrf_token %}
+                  <input type="hidden" name="update_profile" value="1">
+
+                  <div class="mb-3">
+                    <label class="form-label fw-medium">Username</label>
+                    <input type="text" class="form-control" value="{{ request.user.username }}" readonly>
+                  </div>
+
+                  <div class="mb-3">
+                    <label for="{{ profile_form.full_name.id_for_label }}" class="form-label fw-medium">Full Name</label>
+                    {{ profile_form.full_name }}
+                    {% if profile_form.full_name.errors %}
+                      <div class="invalid-feedback d-block">{{ profile_form.full_name.errors.0 }}</div>
+                    {% endif %}
+                  </div>
+
+                  <div class="mb-3">
+                    <label for="{{ profile_form.email.id_for_label }}" class="form-label fw-medium">Email</label>
+                    {{ profile_form.email }}
+                    {% if profile_form.email.errors %}
+                      <div class="invalid-feedback d-block">{{ profile_form.email.errors.0 }}</div>
+                    {% endif %}
+                  </div>
+
+                  <div class="mb-3">
+                    <label for="{{ profile_form.phone_number.id_for_label }}" class="form-label fw-medium">Phone Number</label>
+                    {{ profile_form.phone_number }}
+                    {% if profile_form.phone_number.errors %}
+                      <div class="invalid-feedback d-block">{{ profile_form.phone_number.errors.0 }}</div>
+                    {% endif %}
+                  </div>
+
+                  <button type="submit" class="btn btn-settings-action w-100">Update Profile</button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Change Password Card -->
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+              <div class="card-header bg-transparent border-bottom-0 pt-4 px-4">
+                <h5 class="card-title mb-1"><i class="bi bi-shield-lock me-2"></i>Change Password</h5>
+                <p class="text-muted small mb-0">Update your account password</p>
+              </div>
+              <div class="card-body px-4 pb-4">
+                <form method="post">
+                  {% csrf_token %}
+                  <input type="hidden" name="change_password" value="1">
+
+                  <div class="mb-3">
+                    <label for="{{ password_form.current_password.id_for_label }}" class="form-label fw-medium">Current Password</label>
+                    {{ password_form.current_password }}
+                    {% if password_form.current_password.errors %}
+                      <div class="invalid-feedback d-block">{{ password_form.current_password.errors.0 }}</div>
+                    {% endif %}
+                  </div>
+
+                  <div class="mb-3">
+                    <label for="{{ password_form.new_password.id_for_label }}" class="form-label fw-medium">New Password</label>
+                    {{ password_form.new_password }}
+                    {% if password_form.new_password.errors %}
+                      <div class="invalid-feedback d-block">{{ password_form.new_password.errors.0 }}</div>
+                    {% endif %}
+                  </div>
+
+                  <div class="mb-3">
+                    <label for="{{ password_form.confirm_password.id_for_label }}" class="form-label fw-medium">Confirm Password</label>
+                    {{ password_form.confirm_password }}
+                    {% if password_form.confirm_password.errors %}
+                      <div class="invalid-feedback d-block">{{ password_form.confirm_password.errors.0 }}</div>
+                    {% endif %}
+                  </div>
+
+                  {% if password_form.non_field_errors %}
+                    <div class="alert alert-danger py-2 small">{{ password_form.non_field_errors.0 }}</div>
+                  {% endif %}
+
+                  <button type="submit" class="btn btn-settings-action w-100">Change Password</button>
+                </form>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="col-lg-6">
+
+            <!-- Notifications Card -->
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+              <div class="card-header bg-transparent border-bottom-0 pt-4 px-4">
+                <h5 class="card-title mb-1"><i class="bi bi-bell me-2"></i>Notifications</h5>
+                <p class="text-muted small mb-0">Configure your notification preferences</p>
+              </div>
+              <div class="card-body px-4 pb-4">
+                <form method="post">
+                  {% csrf_token %}
+                  <input type="hidden" name="save_notifications" value="1">
+
+                  <div class="d-flex align-items-center justify-content-between py-2 mb-3">
+                    <div>
+                      <label class="form-label fw-medium mb-0" for="{{ notification_form.email_notifications.id_for_label }}">Email Notifications</label>
+                      <p class="text-muted small mb-0">Receive notifications via email</p>
+                    </div>
+                    <div class="form-check form-switch mb-0">
+                      {{ notification_form.email_notifications }}
+                    </div>
+                  </div>
+
+                  <div class="d-flex align-items-center justify-content-between py-2 mb-3 border-top">
+                    <div>
+                      <label class="form-label fw-medium mb-0" for="{{ notification_form.emergency_alerts.id_for_label }}">Emergency Alerts</label>
+                      <p class="text-muted small mb-0">Receive emergency alert notifications</p>
+                    </div>
+                    <div class="form-check form-switch mb-0">
+                      {{ notification_form.emergency_alerts }}
+                    </div>
+                  </div>
+
+                  <div class="d-flex align-items-center justify-content-between py-2 mb-3 border-top">
+                    <div>
+                      <label class="form-label fw-medium mb-0" for="{{ notification_form.attendance_alerts.id_for_label }}">Attendance Alerts</label>
+                      <p class="text-muted small mb-0">Receive attendance alert notifications</p>
+                    </div>
+                    <div class="form-check form-switch mb-0">
+                      {{ notification_form.attendance_alerts }}
+                    </div>
+                  </div>
+
+                  <button type="submit" class="btn btn-settings-action w-100 mt-2">Save Notification Settings</button>
+                </form>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+  document.addEventListener('DOMContentLoaded', function() {
+    var dateEl = document.getElementById('currentDate');
+    if (dateEl) {
+      var now = new Date();
+      var options = { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' };
+      dateEl.textContent = now.toLocaleDateString('en-US', options);
+    }
+
+    var toggle = document.getElementById('sidebarToggle');
+    if (toggle) {
+      toggle.addEventListener('click', function() {
+        document.getElementById('sidebar').classList.toggle('show');
+      });
+    }
+  });
+  </script>
+</body>
+</html>

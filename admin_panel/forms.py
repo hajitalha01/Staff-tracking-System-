@@ -8,7 +8,7 @@ from django.core.exceptions import ValidationError
 
 from accounts.models import CustomUser
 from staff.models import StaffProfile
-from admin_panel.models import Center
+from admin_panel.models import Center, AdminNotificationSettings
 
 
 class StaffCreationForm(forms.Form):
@@ -347,3 +347,103 @@ class CenterForm(forms.Form):
         center.status = Center.Status.ACTIVE if has_location else Center.Status.NOT_CONFIGURED
         center.save()
         return center
+
+
+class AdminProfileForm(forms.ModelForm):
+    class Meta:
+        model = CustomUser
+        fields = ['full_name', 'email', 'phone_number']
+        widgets = {
+            'full_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control'}),
+            'phone_number': forms.TextInput(attrs={'class': 'form-control'}),
+        }
+        error_messages = {
+            'full_name': {'required': 'Full name is required.'},
+            'email': {'required': 'Email is required.', 'invalid': 'Enter a valid email address.'},
+            'phone_number': {'required': 'Phone number is required.'},
+        }
+
+    def clean_full_name(self):
+        value = self.cleaned_data['full_name'].strip()
+        if len(value) < 3:
+            raise ValidationError('Full name must be at least 3 characters.')
+        return value
+
+    def clean_email(self):
+        value = self.cleaned_data['email'].strip().lower()
+        qs = CustomUser.objects.filter(email=value)
+        if self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise ValidationError('This email is already in use.')
+        return value
+
+    def clean_phone_number(self):
+        value = self.cleaned_data['phone_number'].strip()
+        if not value.startswith('0') or len(value) < 10:
+            raise ValidationError('Enter a valid phone number.')
+        qs = CustomUser.objects.filter(phone_number=value)
+        if self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise ValidationError('This phone number is already in use.')
+        return value
+
+
+class AdminChangePasswordForm(forms.Form):
+    current_password = forms.CharField(
+        widget=forms.PasswordInput(attrs={'class': 'form-control'}),
+        error_messages={'required': 'Current password is required.'},
+    )
+    new_password = forms.CharField(
+        widget=forms.PasswordInput(attrs={'class': 'form-control'}),
+        error_messages={'required': 'New password is required.'},
+    )
+    confirm_password = forms.CharField(
+        widget=forms.PasswordInput(attrs={'class': 'form-control'}),
+        error_messages={'required': 'Please confirm your new password.'},
+    )
+
+    def __init__(self, *args, **kwargs):
+        self.user = kwargs.pop('user')
+        super().__init__(*args, **kwargs)
+
+    def clean_current_password(self):
+        value = self.cleaned_data.get('current_password')
+        if value and not self.user.check_password(value):
+            raise ValidationError('Current password is incorrect.')
+        return value
+
+    def clean_new_password(self):
+        value = self.cleaned_data.get('new_password')
+        if value and len(value) < 6:
+            raise ValidationError('New password must be at least 6 characters.')
+        return value
+
+    def clean(self):
+        cleaned_data = super().clean()
+        new_pass = cleaned_data.get('new_password')
+        confirm = cleaned_data.get('confirm_password')
+        if new_pass and confirm and new_pass != confirm:
+            raise ValidationError({'confirm_password': 'Passwords do not match.'})
+        current = cleaned_data.get('current_password')
+        if current and new_pass and current == new_pass:
+            raise ValidationError({'new_password': 'New password must be different from current password.'})
+        return cleaned_data
+
+    def save(self):
+        self.user.set_password(self.cleaned_data['new_password'])
+        self.user.save()
+        return self.user
+
+
+class AdminNotificationSettingsForm(forms.ModelForm):
+    class Meta:
+        model = AdminNotificationSettings
+        fields = ['email_notifications', 'emergency_alerts', 'attendance_alerts']
+        widgets = {
+            'email_notifications': forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}),
+            'emergency_alerts': forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}),
+            'attendance_alerts': forms.CheckboxInput(attrs={'class': 'form-check-input', 'role': 'switch'}),
+        }

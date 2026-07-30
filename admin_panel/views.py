@@ -7,16 +7,20 @@ from functools import wraps
 
 from django.shortcuts import render, redirect
 from django.http import JsonResponse, HttpResponse
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.utils import timezone
 from django.db import models
 from django.db.models import Count, Q, Avg, Value, CharField, Case, When
 from django.db.models.functions import TruncMonth, Coalesce
 
-from admin_panel.models import Center, EmergencyAlert, Notification, Attendance, LocationChangeRequest
+from admin_panel.models import Center, EmergencyAlert, Notification, Attendance, LocationChangeRequest, AdminNotificationSettings
 from accounts.models import CustomUser
 from staff.models import StaffProfile
-from admin_panel.forms import StaffCreationForm, StaffEditForm, CenterForm
+from admin_panel.forms import (
+    StaffCreationForm, StaffEditForm, CenterForm,
+    AdminProfileForm, AdminChangePasswordForm, AdminNotificationSettingsForm,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -1280,6 +1284,48 @@ def profile_settings(request):
         'search_query': search_query,
         'user_role': request.user.role,
         'user_initials': get_initials(request.user.full_name),
+    })
+
+
+@login_required
+@user_passes_test(admin_required)
+def admin_settings(request):
+    user = request.user
+    notification_settings, _ = AdminNotificationSettings.objects.get_or_create(user=user)
+
+    profile_form = AdminProfileForm(instance=user)
+    password_form = AdminChangePasswordForm(user=user)
+    notification_form = AdminNotificationSettingsForm(instance=notification_settings)
+
+    if request.method == 'POST':
+        if 'update_profile' in request.POST:
+            profile_form = AdminProfileForm(request.POST, instance=user)
+            if profile_form.is_valid():
+                profile_form.save()
+                messages.success(request, 'Profile updated successfully.')
+            else:
+                messages.error(request, 'Please correct the errors in the Profile form.')
+        elif 'change_password' in request.POST:
+            password_form = AdminChangePasswordForm(user=user, data=request.POST)
+            if password_form.is_valid():
+                password_form.save()
+                messages.success(request, 'Password changed successfully.')
+            else:
+                messages.error(request, 'Please correct the errors in the Change Password form.')
+        elif 'save_notifications' in request.POST:
+            notification_form = AdminNotificationSettingsForm(request.POST, instance=notification_settings)
+            if notification_form.is_valid():
+                notification_form.save()
+                messages.success(request, 'Notification settings saved successfully.')
+            else:
+                messages.error(request, 'Please correct the errors in the Notifications form.')
+
+    return render(request, 'admin_panel/settings.html', {
+        'profile_form': profile_form,
+        'password_form': password_form,
+        'notification_form': notification_form,
+        'user_role': user.role,
+        'user_initials': get_initials(user.full_name),
     })
 
 
