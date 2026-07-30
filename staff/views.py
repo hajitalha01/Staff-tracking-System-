@@ -481,6 +481,11 @@ def setup_center_location(request):
     if profile.can_reconfigure_location:
         profile.can_reconfigure_location = False
         profile.save()
+
+        LocationChangeRequest.objects.filter(
+            teacher=user, status='Approved'
+        ).update(status='Completed')
+
         logger.info(
             'Reconfigure permission EXPIRED — user=%s, center=%s',
             user.username, center.center_name

@@ -179,6 +179,7 @@ class LocationChangeRequest(models.Model):
         PENDING = 'Pending', 'Pending'
         APPROVED = 'Approved', 'Approved'
         REJECTED = 'Rejected', 'Rejected'
+        COMPLETED = 'Completed', 'Completed'
 
     teacher = models.ForeignKey(
         settings.AUTH_USER_MODEL,

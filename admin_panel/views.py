@@ -1302,10 +1302,16 @@ def update_location_request_status(request, request_id):
         return JsonResponse({'success': False, 'errors': 'Request not found.'})
 
     if new_status == 'Approved':
-        if LocationChangeRequest.objects.filter(
+        existing_approved = LocationChangeRequest.objects.filter(
             teacher=req.teacher, status='Approved'
-        ).exclude(id=req.id).exists():
-            return JsonResponse({'success': False, 'errors': 'Teacher already has an active approved request.'})
+        ).exclude(id=req.id).exists()
+        if existing_approved:
+            try:
+                existing_profile = StaffProfile.objects.get(user=req.teacher)
+                if existing_profile.can_reconfigure_location:
+                    return JsonResponse({'success': False, 'errors': 'Teacher already has an active approved request.'})
+            except StaffProfile.DoesNotExist:
+                return JsonResponse({'success': False, 'errors': 'Teacher profile not found.'})
 
         try:
             profile = StaffProfile.objects.get(user=req.teacher)
