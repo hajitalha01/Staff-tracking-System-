@@ -1,0 +1,788 @@
+<!-- ============================================================
+  Admin AI Assistant — Floating Chatboard
+  ============================================================
+  Shared partial mounted on every Admin Panel page.
+  Sends the admin question to POST /staff/admin-ai/api/ (one HTTP request,
+  one backend Gemini request). All selectors/classes are namespaced with
+  "admin-ai-" to avoid conflicting with the Teacher AI widget. Icons are
+  inline SVG so the widget renders on every Admin Panel page with no
+  icon-font dependency. Uses the same CSRF-token cookie pattern and the
+  same escaped-first safe Markdown rendering as the Teacher AI frontend.
+  ============================================================ -->
+
+<!-- Floating toggle button (fixed, bottom-right) -->
+<button id="admin-ai-toggle" type="button" class="admin-ai-fab"
+        aria-label="Open Admin AI Assistant" title="Admin AI Assistant">
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+       stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="4" y="8" width="16" height="12" rx="3"></rect>
+    <path d="M12 4v4"></path>
+    <circle cx="12" cy="3" r="1"></circle>
+    <rect x="9" y="12" width="2" height="2"></rect>
+    <rect x="13" y="12" width="2" height="2"></rect>
+    <path d="M9 17h6"></path>
+  </svg>
+</button>
+
+{% csrf_token %}
+
+<!-- Chatboard overlay panel -->
+<div id="admin-ai-chatboard" class="admin-ai-chatboard" role="dialog" aria-label="Admin AI Assistant"
+     data-ai-endpoint="{% url 'staff_admin_ai_api' %}">
+  <div class="admin-ai-header">
+    <div class="admin-ai-avatar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="4" y="8" width="16" height="12" rx="3"></rect>
+        <path d="M12 4v4"></path>
+        <circle cx="12" cy="3" r="1"></circle>
+        <rect x="9" y="12" width="2" height="2"></rect>
+        <rect x="13" y="12" width="2" height="2"></rect>
+        <path d="M9 17h6"></path>
+      </svg>
+    </div>
+    <div class="admin-ai-title-group">
+      <span class="admin-ai-title">Admin AI Assistant</span>
+      <span class="admin-ai-subtitle">Powered by Gemini</span>
+    </div>
+    <button id="admin-ai-fullscreen" type="button" class="admin-ai-fscreen" aria-label="Enter fullscreen">
+      <svg class="admin-ai-icon-expand" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+        <path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
+        <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
+        <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+      </svg>
+      <svg class="admin-ai-icon-compress" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 14h6v6"></path>
+        <path d="M20 10h-6V4"></path>
+        <path d="M14 10l7-7"></path>
+        <path d="M3 21l7-7"></path>
+      </svg>
+    </button>
+    <button id="admin-ai-close" type="button" class="admin-ai-close" aria-label="Close Admin AI Assistant">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Messages area -->
+  <div id="admin-ai-messages" class="admin-ai-messages">
+    <div class="admin-ai-msg admin-ai-bot">
+      <div class="admin-ai-avatar admin-ai-avatar-sm">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="8" width="16" height="12" rx="3"></rect>
+          <path d="M12 4v4"></path>
+          <circle cx="12" cy="3" r="1"></circle>
+          <rect x="9" y="12" width="2" height="2"></rect>
+          <rect x="13" y="12" width="2" height="2"></rect>
+          <path d="M9 17h6"></path>
+        </svg>
+      </div>
+      <div class="admin-ai-bubble">
+        <span>Hello! I'm your Admin AI Assistant.</span>
+        <span class="admin-ai-note">I can write applications, reports, notices, official letters, memos, requests, and other official documents.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Typing / loading indicator -->
+  <div id="admin-ai-typing" class="admin-ai-typing" hidden>
+    <span class="admin-ai-dot"></span><span class="admin-ai-dot"></span><span class="admin-ai-dot"></span>
+  </div>
+
+  <!-- Input area -->
+  <div class="admin-ai-input-row">
+    <textarea id="admin-ai-input" rows="1" class="admin-ai-input"
+              placeholder="Type your message..." aria-label="Admin AI message input"></textarea>
+    <button id="admin-ai-send" type="button" class="admin-ai-send" aria-label="Send message">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="22" y1="2" x2="11" y2="13"></line>
+        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<style>
+  .admin-ai-fab,
+  .admin-ai-chatboard,
+  .admin-ai-msg,
+  .admin-ai-bubble {
+    box-sizing: border-box;
+  }
+
+  .admin-ai-fab {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 9999;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    background: #1F4E3D;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(13, 43, 31, 0.35);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  }
+
+  .admin-ai-fab:hover {
+    background: #2D6A4F;
+    transform: translateY(-2px);
+  }
+
+  .admin-ai-chatboard {
+    position: fixed;
+    bottom: 92px;
+    right: 24px;
+    z-index: 9998;
+    width: 380px;
+    max-width: calc(100vw - 24px);
+    height: 560px;
+    max-height: calc(100vh - 120px);
+    display: none;
+    flex-direction: column;
+    background: #fff;
+    border: 1px solid #E2E8E5;
+    border-radius: 14px;
+    box-shadow: 0 20px 40px rgba(13, 43, 31, 0.18);
+    overflow: hidden;
+  }
+
+  .admin-ai-chatboard.is-open {
+    display: flex;
+  }
+
+  .admin-ai-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    flex-shrink: 0;
+    background: #123524;
+    color: #fff;
+  }
+
+  .admin-ai-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #2D6A4F;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .admin-ai-avatar-sm {
+    width: 28px;
+    height: 28px;
+    background: #E2E8E5;
+    color: #123524;
+  }
+
+  .admin-ai-title-group {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .admin-ai-title {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .admin-ai-subtitle {
+    font-size: 11px;
+    opacity: 0.85;
+  }
+
+  .admin-ai-close {
+    background: none;
+    border: none;
+    color: #fff;
+    cursor: pointer;
+    padding: 6px;
+    opacity: 0.85;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .admin-ai-close:hover {
+    opacity: 1;
+  }
+
+  .admin-ai-fscreen {
+    background: none;
+    border: none;
+    color: #fff;
+    cursor: pointer;
+    padding: 6px;
+    opacity: 0.85;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .admin-ai-fscreen:hover {
+    opacity: 1;
+  }
+
+  .admin-ai-fscreen .admin-ai-icon-expand {
+    display: block;
+  }
+
+  .admin-ai-fscreen .admin-ai-icon-compress {
+    display: none;
+  }
+
+  .admin-ai-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: #F7FAF9;
+  }
+
+  .admin-ai-msg {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  .admin-ai-msg.admin-ai-user {
+    flex-direction: row-reverse;
+  }
+
+  .admin-ai-bubble {
+    max-width: 82%;
+    padding: 10px 13px;
+    border-radius: 12px;
+    border-top-left-radius: 4px;
+    background: #fff;
+    border: 1px solid #E2E8E5;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #1A2E24;
+    word-wrap: break-word;
+  }
+
+  .admin-ai-msg.admin-ai-user .admin-ai-bubble {
+    background: #1F4E3D;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    border-top-right-radius: 4px;
+  }
+
+  .admin-ai-note {
+    display: block;
+    margin-top: 4px;
+    font-size: 10px;
+    color: #6B7F76;
+  }
+
+  .admin-ai-typing {
+    display: flex;
+    gap: 4px;
+    padding: 4px 16px 8px;
+    align-items: center;
+  }
+
+  .admin-ai-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #94A39C;
+    animation: adminAiBlink 1.2s infinite;
+  }
+
+  .admin-ai-dot:nth-child(2) { animation-delay: 0.2s; }
+  .admin-ai-dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes adminAiBlink {
+    0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+    30% { opacity: 1; transform: translateY(-2px); }
+  }
+
+  .admin-ai-input-row {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+    padding: 12px 14px;
+    border-top: 1px solid #E2E8E5;
+    background: #fff;
+    flex-shrink: 0;
+  }
+
+  .admin-ai-input {
+    flex: 1;
+    resize: none;
+    border: 1px solid #CBD5D1;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    line-height: 1.4;
+    color: #1A2E24;
+  }
+
+  .admin-ai-input:focus {
+    border-color: #2D6A4F;
+    box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.15);
+  }
+
+  .admin-ai-send {
+    background: #1F4E3D;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 14px;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s ease;
+  }
+
+  .admin-ai-send:hover {
+    background: #2D6A4F;
+  }
+
+  @media (max-width: 575.98px) {
+    .admin-ai-fab {
+      bottom: 16px;
+      right: 16px;
+      width: 52px;
+      height: 52px;
+    }
+
+    .admin-ai-chatboard {
+      left: 12px;
+      right: 12px;
+      width: auto;
+      bottom: 84px;
+      height: calc(100vh - 100px);
+      max-height: none;
+    }
+  }
+
+  /* ----- Fullscreen state (CSS class, not the browser Fullscreen API) ----- */
+  .admin-ai-chatboard.is-fullscreen {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    max-width: none;
+    max-height: none;
+    border: none;
+    border-radius: 0;
+    z-index: 10000;
+    overflow: hidden;
+  }
+
+  .admin-ai-chatboard.is-fullscreen .admin-ai-fscreen .admin-ai-icon-expand {
+    display: none;
+  }
+
+  .admin-ai-chatboard.is-fullscreen .admin-ai-fscreen .admin-ai-icon-compress {
+    display: block;
+  }
+
+  .admin-ai-doclabel {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: #2D6A4F;
+    background: #E8F2EE;
+    border-radius: 999px;
+    padding: 2px 8px;
+    margin-bottom: 6px;
+  }
+
+  .admin-ai-md p {
+    margin: 0 0 8px;
+  }
+
+  .admin-ai-md p:last-child {
+    margin-bottom: 0;
+  }
+
+  .admin-ai-md strong {
+    font-weight: 600;
+  }
+
+  .admin-ai-md em {
+    font-style: italic;
+  }
+
+  .admin-ai-md a {
+    color: #2D6A4F;
+    text-decoration: underline;
+  }
+
+  .admin-ai-md code {
+    background: #EFF4F2;
+    border-radius: 4px;
+    padding: 1px 4px;
+    font-size: 12px;
+  }
+
+  .admin-ai-md ul,
+  .admin-ai-md ol {
+    margin: 0 0 8px;
+    padding-left: 18px;
+  }
+
+  .admin-ai-md li {
+    margin-bottom: 2px;
+  }
+
+  .admin-ai-md hr {
+    border: none;
+    border-top: 1px solid #E2E8E5;
+    margin: 8px 0;
+  }
+
+  .admin-ai-md h1,
+  .admin-ai-md h2,
+  .admin-ai-md h3,
+  .admin-ai-md h4,
+  .admin-ai-md h5,
+  .admin-ai-md h6 {
+    margin: 0 0 6px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+</style>
+
+<script>
+  (function () {
+    'use strict';
+
+    var toggle = document.getElementById('admin-ai-toggle');
+    var board = document.getElementById('admin-ai-chatboard');
+    var closeBtn = document.getElementById('admin-ai-close');
+    var fullscreenBtn = document.getElementById('admin-ai-fullscreen');
+    var input = document.getElementById('admin-ai-input');
+    var sendBtn = document.getElementById('admin-ai-send');
+    var messages = document.getElementById('admin-ai-messages');
+    var typing = document.getElementById('admin-ai-typing');
+
+    if (!toggle || !board || !input || !sendBtn || !messages || !typing || !fullscreenBtn) {
+      return;
+    }
+
+    var isProcessing = false;
+
+    function setOpen(open) {
+      board.classList.toggle('is-open', open);
+      if (open) {
+        input.focus();
+      }
+    }
+
+    toggle.addEventListener('click', function () {
+      setOpen(!board.classList.contains('is-open'));
+    });
+
+    closeBtn.addEventListener('click', function () {
+      setFullscreen(false);
+      setOpen(false);
+    });
+
+    /* ----- Fullscreen toggle (CSS class state, not browser Fullscreen API) ----- */
+    function setFullscreen(active) {
+      board.classList.toggle('is-fullscreen', active);
+      fullscreenBtn.setAttribute('aria-label', active ? 'Exit fullscreen' : 'Enter fullscreen');
+      if (active) {
+        messages.scrollTop = messages.scrollHeight;
+      }
+    }
+
+    fullscreenBtn.addEventListener('click', function () {
+      setFullscreen(!board.classList.contains('is-fullscreen'));
+    });
+
+    /* ----- Get CSRF Token from Cookie (same pattern as Teacher AI) ----- */
+    function getCSRFToken() {
+      var cookies = document.cookie.split(';');
+      for (var i = 0; i < cookies.length; i++) {
+        var cookie = cookies[i].trim();
+        if (cookie.indexOf('csrftoken=') === 0) {
+          return decodeURIComponent(cookie.substring('csrftoken='.length));
+        }
+      }
+      return '';
+    }
+
+    /* ----- Escape HTML to prevent XSS ----- */
+    function escapeHtml(str) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(str));
+      return div.innerHTML;
+    }
+
+    /* ----- Safe Inline Markdown (runs on already-escaped text) ----- */
+    function renderInline(text) {
+      var t = text;
+
+      t = t.replace(/`([^`]+)`/g, function (m, c) {
+        return '<code>' + c + '</code>';
+      });
+
+      t = t.replace(/\[([^\]]+)\]\(([^()\s]+)\)/g, function (m, label, url) {
+        if (/^(https?|mailto):[^\s"'<>]*$/i.test(url)) {
+          return '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + '</a>';
+        }
+        return m;
+      });
+
+      t = t.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      t = t.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+      t = t.replace(/~~([^~]+)~~/g, '<del>$1</del>');
+
+      return t;
+    }
+
+    /* ----- Safe Markdown to HTML -----
+       Same security model as the Teacher AI renderer: the raw answer is
+       HTML-escaped FIRST, then wrapped with a fixed set of controlled tags
+       (<strong>, <em>, <hN>, <li>, <hr>, <a>, <code>, <del>). Arbitrary
+       HTML/JavaScript can never enter the page unescaped. */
+    function renderMarkdown(text) {
+      if (!text) return '';
+
+      var lines = escapeHtml(String(text)).split('\n');
+      var html = '';
+      var listType = '';
+      var paragraph = [];
+      var i;
+
+      function closeList() {
+        if (listType) {
+          html += '</' + listType + '>';
+          listType = '';
+        }
+      }
+
+      function flushParagraph() {
+        if (paragraph.length) {
+          html += '<p>' + paragraph.join(' ') + '</p>';
+          paragraph = [];
+        }
+      }
+
+      for (i = 0; i < lines.length; i++) {
+        var line = lines[i].trim();
+
+        if (/^(-{3,}|\*{3,}|_{3,})$/.test(line)) {
+          closeList();
+          flushParagraph();
+          html += '<hr>';
+          continue;
+        }
+
+        var heading = line.match(/^(#{1,6})\s+(.*)$/);
+        if (heading) {
+          closeList();
+          flushParagraph();
+          var level = Math.min(heading[1].length, 6);
+          html += '<h' + level + '>' + renderInline(heading[2]) + '</h' + level + '>';
+          continue;
+        }
+
+        var ul = line.match(/^[-*]\s+(.*)$/);
+        if (ul) {
+          flushParagraph();
+          if (listType !== 'ul') {
+            closeList();
+            html += '<ul>';
+            listType = 'ul';
+          }
+          html += '<li>' + renderInline(ul[1]) + '</li>';
+          continue;
+        }
+
+        var ol = line.match(/^\d+[.)]\s+(.*)$/);
+        if (ol) {
+          flushParagraph();
+          if (listType !== 'ol') {
+            closeList();
+            html += '<ol>';
+            listType = 'ol';
+          }
+          html += '<li>' + renderInline(ol[1]) + '</li>';
+          continue;
+        }
+
+        if (line === '') {
+          flushParagraph();
+          closeList();
+          continue;
+        }
+
+        closeList();
+        paragraph.push(renderInline(line));
+      }
+
+      flushParagraph();
+      closeList();
+      return html;
+    }
+
+    /* ----- Friendly label for the generated document type ----- */
+    function friendlyLabel(docType) {
+      var map = {
+        APPLICATION: 'Application',
+        REPORT: 'Report',
+        NOTICE: 'Notice',
+        OFFICIAL_LETTER: 'Official Letter',
+        MEMO: 'Memo',
+        REQUEST: 'Request',
+        OTHER_OFFICIAL_DOCUMENT: 'Official Document'
+      };
+      return map[docType] || '';
+    }
+
+    function addMessage(text, isUser, opts) {
+      opts = opts || {};
+      var msg = document.createElement('div');
+      msg.className = 'admin-ai-msg' + (isUser ? ' admin-ai-user' : '');
+      var bubble = document.createElement('div');
+      bubble.className = 'admin-ai-bubble';
+      if (isUser) {
+        bubble.textContent = text;
+      } else {
+        if (opts.label) {
+          var label = document.createElement('div');
+          label.className = 'admin-ai-doclabel';
+          label.textContent = opts.label;
+          bubble.appendChild(label);
+        }
+        var content = document.createElement('div');
+        content.className = 'admin-ai-md';
+        content.innerHTML = renderMarkdown(text);
+        bubble.appendChild(content);
+      }
+      msg.appendChild(bubble);
+      messages.appendChild(msg);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function showTyping(show) {
+      typing.hidden = !show;
+    }
+
+    function fallbackForStatus(status) {
+      if (status === 403) {
+        return 'You are not authorized to use the Admin AI Assistant.';
+      }
+      if (status === 405) {
+        return 'Method not allowed.';
+      }
+      return 'AI service is temporarily unavailable. Please try again.';
+    }
+
+    function finishRequest() {
+      isProcessing = false;
+      showTyping(false);
+      sendBtn.disabled = false;
+      input.focus();
+    }
+
+    function sendMessage() {
+      var raw = input.value;
+      var text = raw.trim();
+      if (!text || isProcessing) {
+        return;
+      }
+
+      addMessage(raw, true);
+      input.value = '';
+      input.style.height = '';
+
+      isProcessing = true;
+      sendBtn.disabled = true;
+      showTyping(true);
+
+      var endpoint = board.getAttribute('data-ai-endpoint');
+      if (!endpoint) {
+        finishRequest();
+        addMessage(fallbackForStatus(0), false);
+        return;
+      }
+
+      fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCSRFToken()
+        },
+        credentials: 'same-origin',
+        body: JSON.stringify({ question: text })
+      })
+        .then(function (response) {
+          return response.json().then(function (data) {
+            return { ok: response.ok, status: response.status, data: data };
+          });
+        })
+        .then(function (result) {
+          finishRequest();
+          if (result.ok && result.data && result.data.success) {
+            addMessage(result.data.answer, false, {
+              label: friendlyLabel(result.data.document_type)
+            });
+          } else if (result.data && typeof result.data.answer === 'string' && result.data.answer) {
+            addMessage(result.data.answer, false);
+          } else {
+            addMessage(fallbackForStatus(result.status), false);
+          }
+        })
+        .catch(function () {
+          finishRequest();
+          addMessage(fallbackForStatus(0), false);
+        });
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        sendMessage();
+      }
+    });
+
+    input.addEventListener('input', function () {
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+    });
+  })();
+</script>

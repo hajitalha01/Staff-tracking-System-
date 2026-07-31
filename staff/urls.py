@@ -13,4 +13,5 @@ urlpatterns = [
     path('history/', views.history, name='staff_history'),
     path('location-change-request/', views.location_change_request, name='staff_location_change_request'),
     path('ai-assistant/api/', views.ai_assistant_api, name='staff_ai_assistant_api'),
+    path('admin-ai/api/', views.admin_ai_api, name='staff_admin_ai_api'),
 ]

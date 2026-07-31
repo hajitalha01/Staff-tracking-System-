@@ -13,6 +13,7 @@ from datetime import timedelta
 from .face_verification import verify_faces
 from .geofence import is_inside_geofence, haversine_distance, GEOFENCE_RADIUS
 from .ai.assistant_service import process_teacher_question
+from .ai.admin_ai_service import process_admin_request
 
 logger = logging.getLogger(__name__)
 
@@ -681,3 +682,56 @@ def ai_assistant_api(request):
             'success': False,
             'answer': 'Sorry, something went wrong. Please try again.',
         }, status=500)
+
+
+@login_required
+def admin_ai_api(request):
+    if request.method != 'POST':
+        return JsonResponse({
+            'success': False,
+            'answer': 'Method not allowed.',
+        }, status=405)
+
+    if request.user.role != 'Admin':
+        return JsonResponse({
+            'success': False,
+            'answer': 'You are not authorized to use the Admin AI Assistant.',
+        }, status=403)
+
+    try:
+        data = json.loads(request.body or b'')
+    except json.JSONDecodeError:
+        return JsonResponse({
+            'success': False,
+            'answer': 'Invalid request body.',
+        }, status=400)
+
+    if not isinstance(data, dict):
+        return JsonResponse({
+            'success': False,
+            'answer': 'Invalid request body.',
+        }, status=400)
+
+    question = data.get('question')
+    if not isinstance(question, str) or not question.strip():
+        return JsonResponse({
+            'success': False,
+            'answer': 'Please enter a question first.',
+        }, status=400)
+
+    try:
+        result = process_admin_request(question)
+    except Exception:
+        logger.exception('Admin AI Assistant failed for user %s', request.user.id)
+        return JsonResponse({
+            'success': False,
+            'answer': 'Sorry, something went wrong. Please try again.',
+        }, status=500)
+
+    if result.get('classification') == 'SERVICE_UNAVAILABLE':
+        return JsonResponse({
+            'success': False,
+            'answer': result.get('answer', 'Sorry, something went wrong. Please try again.'),
+        }, status=500)
+
+    return JsonResponse({'success': True, **result})
