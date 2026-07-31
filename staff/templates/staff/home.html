@@ -25,10 +25,12 @@
         </button>
       </a>
       {% elif has_checked_in and has_checked_out %}
-      <div style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:18px;background:rgba(47,191,143,0.1);border-radius:16px;">
-        <i class="ti ti-circle-check-filled" style="font-size:22px;color:#2FBF8F"></i>
-        <span style="font-size:15px;font-weight:500;color:#0B2E1F">Attendance Completed</span>
-      </div>
+      <a href="{% url 'staff_dashboard' %}" style="text-decoration:none;width:100%">
+        <div style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:18px;background:rgba(47,191,143,0.1);border-radius:16px;cursor:pointer;">
+          <i class="ti ti-circle-check-filled" style="font-size:22px;color:#2FBF8F"></i>
+          <span style="font-size:15px;font-weight:500;color:#0B2E1F">Attendance Completed</span>
+        </div>
+      </a>
       {% elif has_checked_in and not has_checked_out %}
       <a href="{% url 'staff_dashboard' %}" style="text-decoration:none;width:100%">
         <button type="button" style="width:100%;background:#2FBF8F;color:#0B2E1F;border:none;padding:22px;border-radius:16px;font-size:16px;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer">

@@ -627,6 +627,12 @@ def location_change_request(request):
         current_longitude=center.longitude,
     )
 
+    Notification.objects.create(
+        staff=user,
+        notification_type=Notification.Type.INFO,
+        message=f'New location change request from {user.full_name}.',
+    )
+
     logger.info(
         'Location change request created — teacher=%s, center=%s, request_id=%s',
         user.username, center.center_name, req.id

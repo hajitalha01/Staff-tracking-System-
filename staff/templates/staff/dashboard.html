@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 {% block title %}My Dashboard — Staff{% endblock %}
 
 {% block content %}
@@ -138,7 +139,9 @@
 
 <style>
 @keyframes spin { to { transform: rotate(360deg); } }
+  <link rel="stylesheet" href="{% static 'css/ai_assistant.css' %}">
 </style>
+{% include 'staff/ai_assistant.html' %}
 {% endblock %}
 
 {% block extra_js %}
@@ -245,6 +248,7 @@ document.addEventListener('DOMContentLoaded', function(){
 
       attendanceActions.style.display = 'none';
       attendanceComplete.style.display = 'flex';
+      console.log('[DEBUG] attendanceComplete shown — href:', attendanceComplete.href);
     }
   }
 
@@ -793,4 +797,5 @@ document.addEventListener('DOMContentLoaded', function(){
   updateButtons();
 })();
 </script>
+<script src="{% static 'js/ai_assistant.js' %}"></script>
 {% endblock %}

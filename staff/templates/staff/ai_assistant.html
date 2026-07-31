@@ -1,0 +1,90 @@
+<!-- ============================================================
+   AI Teacher Assistant — Floating Chat Widget
+   ============================================================ -->
+
+<!-- Floating AI Button (visible only on staff/teacher side) -->
+<button id="aiAssistantToggle"
+        type="button"
+        class="btn btn-primary rounded-circle d-flex align-items-center justify-content-center"
+        style="position:fixed;bottom:24px;right:24px;z-index:9998;width:56px;height:56px;padding:0;
+               background:var(--srsp-accent);border:none;box-shadow:0 4px 16px rgba(47,191,143,0.35);
+               transition:transform 0.2s ease,box-shadow 0.2s ease;cursor:pointer;"
+        aria-label="Open AI Teacher Assistant"
+        title="AI Teacher Assistant">
+  <i class="ti ti-robot" style="font-size:24px;color:#fff;"></i>
+</button>
+
+<!-- AI Chat Popup -->
+<div id="aiAssistantPopup"
+     style="display:none;position:fixed;bottom:90px;right:24px;z-index:9999;
+            width:380px;max-height:520px;background:var(--surface-2);
+            border-radius:var(--radius-xl);border:1px solid var(--border-strong);
+            box-shadow:var(--shadow-xl);overflow:hidden;flex-direction:column;">
+
+  <!-- Header -->
+  <div style="background:var(--srsp-primary);color:var(--text-on-primary);padding:14px 16px;
+              display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <i class="ti ti-robot" style="font-size:20px;"></i>
+      <span style="font-size:14px;font-weight:600;">SRSP AI Teacher Assistant</span>
+    </div>
+    <button id="aiAssistantClose" type="button"
+            style="background:none;border:none;color:var(--text-on-primary);font-size:20px;
+                   cursor:pointer;padding:4px 8px;opacity:0.8;transition:opacity 0.2s;"
+            aria-label="Close AI Assistant">
+      <i class="ti ti-x"></i>
+    </button>
+  </div>
+
+  <!-- Chat Messages Area -->
+  <div id="aiAssistantMessages"
+       style="flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;
+              min-height:280px;max-height:360px;background:var(--surface-1);">
+
+    <!-- Welcome Message -->
+    <div style="display:flex;gap:8px;align-items:flex-start;">
+      <div style="width:32px;height:32px;border-radius:50%;background:var(--bg-accent);
+                  display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        <i class="ti ti-robot" style="font-size:16px;color:var(--srsp-accent);"></i>
+      </div>
+      <div style="background:var(--surface-2);padding:10px 14px;border-radius:12px;
+                  border-top-left-radius:4px;box-shadow:var(--shadow-xs);max-width:85%;">
+        <p style="font-size:13px;margin:0;color:var(--text-primary);line-height:1.5;">
+          Hello! I'm your AI Teaching Assistant. Ask me anything about lesson planning,
+          student engagement, classroom management, or SRSP attendance queries.
+        </p>
+        <span style="font-size:10px;color:var(--text-muted);margin-top:4px;display:block;">
+          Just a moment — backend integration coming soon.
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Input Area -->
+  <div style="padding:12px 16px;border-top:1px solid var(--border);background:var(--surface-2);
+              display:flex;gap:8px;flex-shrink:0;">
+    <input type="text"
+           id="aiAssistantInput"
+           placeholder="Ask anything..."
+           class="form-control"
+           style="border-radius:var(--radius-lg);font-size:13px;padding:10px 14px;
+                  border:1px solid var(--border);outline:none;flex:1;"
+           aria-label="AI Assistant message input" />
+    <button id="aiAssistantSend"
+            type="button"
+            class="btn"
+            style="background:var(--srsp-accent);color:#fff;border:none;padding:10px 16px;
+                   border-radius:var(--radius-lg);font-size:13px;font-weight:500;cursor:pointer;
+                   display:flex;align-items:center;gap:4px;transition:background 0.2s;">
+      <i class="ti ti-send" style="font-size:16px;"></i>
+    </button>
+  </div>
+</div>
+
+<!-- Chat Bubble Mini Preview (shows when popup is closed) -->
+<div id="aiAssistantBadge"
+     style="display:none;position:fixed;bottom:32px;right:32px;z-index:9997;
+            background:var(--srsp-accent);color:#fff;font-size:11px;font-weight:600;
+            padding:4px 10px;border-radius:12px;box-shadow:var(--shadow-sm);">
+  <i class="ti ti-message-dots" style="font-size:12px;margin-right:4px;"></i>AI Assistant
+</div>
