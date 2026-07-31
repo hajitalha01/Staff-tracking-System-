@@ -60,3 +60,21 @@ class LocationLog(models.Model):
 
     def __str__(self):
         return f'{self.staff.full_name} - {self.latitude}, {self.longitude}'
+
+
+class ChatHistory(models.Model):
+    teacher = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='ai_chat_history'
+    )
+    question = models.TextField()
+    classification = models.CharField(max_length=30)
+    answer = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.teacher.full_name} - {self.question[:50]}'

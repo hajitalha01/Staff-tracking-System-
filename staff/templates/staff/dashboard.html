@@ -2,6 +2,10 @@
 {% load static %}
 {% block title %}My Dashboard — Staff{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/ai_assistant.css' %}">
+{% endblock %}
+
 {% block content %}
 <div style="display:flex;justify-content:center;padding:1.5rem 0;background:var(--surface-1);min-height:100vh">
   <div style="width:320px;background:var(--surface-2);border-radius:24px;border:0.5px solid var(--border-strong);padding:20px 18px;min-height:640px;box-shadow:0 4px 24px rgba(0,0,0,0.06)">
@@ -139,7 +143,6 @@
 
 <style>
 @keyframes spin { to { transform: rotate(360deg); } }
-  <link rel="stylesheet" href="{% static 'css/ai_assistant.css' %}">
 </style>
 {% include 'staff/ai_assistant.html' %}
 {% endblock %}

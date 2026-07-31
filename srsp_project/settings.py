@@ -11,6 +11,15 @@ SECRET_KEY = config('SECRET_KEY')
 
 DEBUG = config('DEBUG', default=False, cast=bool)
 
+GEMINI_API_KEY = config('GEMINI_API_KEY', default='')
+GEMINI_API_KEY_1 = config('GEMINI_API_KEY_1', default='')
+GEMINI_API_KEY_2 = config('GEMINI_API_KEY_2', default='')
+GEMINI_API_KEY_3 = config('GEMINI_API_KEY_3', default='')
+GEMINI_API_KEY_4 = config('GEMINI_API_KEY_4', default='')
+GEMINI_API_KEY_5 = config('GEMINI_API_KEY_5', default='')
+GEMINI_API_KEY_6 = config('GEMINI_API_KEY_6', default='')
+GEMINI_MODEL = config('GEMINI_MODEL', default='gemini-3.5-flash-lite')
+
 ALLOWED_HOSTS = ['127.0.0.1', 'localhost', '.trycloudflare.com']
 
 CSRF_TRUSTED_ORIGINS = [

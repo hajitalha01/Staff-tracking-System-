@@ -1,12 +1,13 @@
 <!-- ============================================================
-   AI Teacher Assistant — Floating Chat Widget
+   SRSP AI Teacher Assistant (Powered by Gemini) — Floating Chat Widget
+   Teacher/Staff only. Educational assistant for teaching content.
    ============================================================ -->
 
 <!-- Floating AI Button (visible only on staff/teacher side) -->
 <button id="aiAssistantToggle"
         type="button"
         class="btn btn-primary rounded-circle d-flex align-items-center justify-content-center"
-        style="position:fixed;bottom:24px;right:24px;z-index:9998;width:56px;height:56px;padding:0;
+        style="z-index:9998;width:56px;height:56px;padding:0;
                background:var(--srsp-accent);border:none;box-shadow:0 4px 16px rgba(47,191,143,0.35);
                transition:transform 0.2s ease,box-shadow 0.2s ease;cursor:pointer;"
         aria-label="Open AI Teacher Assistant"
@@ -16,21 +17,26 @@
 
 <!-- AI Chat Popup -->
 <div id="aiAssistantPopup"
-     style="display:none;position:fixed;bottom:90px;right:24px;z-index:9999;
+     data-ai-endpoint="{% url 'staff_ai_assistant_api' %}"
+     style="display:none;z-index:9999;
             width:380px;max-height:520px;background:var(--surface-2);
             border-radius:var(--radius-xl);border:1px solid var(--border-strong);
             box-shadow:var(--shadow-xl);overflow:hidden;flex-direction:column;">
 
   <!-- Header -->
   <div style="background:var(--srsp-primary);color:var(--text-on-primary);padding:14px 16px;
-              display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
-    <div style="display:flex;align-items:center;gap:8px;">
-      <i class="ti ti-robot" style="font-size:20px;"></i>
-      <span style="font-size:14px;font-weight:600;">SRSP AI Teacher Assistant</span>
+              display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-shrink:0;">
+    <div style="display:flex;align-items:flex-start;gap:8px;min-width:0;">
+      <i class="ti ti-robot" style="font-size:20px;flex-shrink:0;"></i>
+      <div style="min-width:0;">
+        <span style="font-size:14px;font-weight:600;line-height:1.25;display:block;">SRSP AI Teacher Assistant</span>
+        <span style="font-size:11px;font-weight:500;opacity:0.9;display:block;">Powered by Gemini</span>
+        <span style="font-size:10px;opacity:0.75;display:block;margin-top:2px;">Your AI assistant for teaching and educational content.</span>
+      </div>
     </div>
     <button id="aiAssistantClose" type="button"
             style="background:none;border:none;color:var(--text-on-primary);font-size:20px;
-                   cursor:pointer;padding:4px 8px;opacity:0.8;transition:opacity 0.2s;"
+                   cursor:pointer;padding:4px 8px;opacity:0.8;transition:opacity 0.2s;flex-shrink:0;"
             aria-label="Close AI Assistant">
       <i class="ti ti-x"></i>
     </button>
@@ -50,32 +56,49 @@
       <div style="background:var(--surface-2);padding:10px 14px;border-radius:12px;
                   border-top-left-radius:4px;box-shadow:var(--shadow-xs);max-width:85%;">
         <p style="font-size:13px;margin:0;color:var(--text-primary);line-height:1.5;">
-          Hello! I'm your AI Teaching Assistant. Ask me anything about lesson planning,
-          student engagement, classroom management, or SRSP attendance queries.
+          Hello! I'm your SRSP AI Teacher Assistant. I can help you with lesson plans,
+          assignments, quizzes, explanations, and educational content.
         </p>
         <span style="font-size:10px;color:var(--text-muted);margin-top:4px;display:block;">
-          Just a moment — backend integration coming soon.
+          Educational assistance only.
         </span>
       </div>
     </div>
+
+    <!-- Suggested Questions -->
+    <div id="aiSuggestionChips" class="ai-suggestion-chips">
+      <button type="button" class="ai-suggestion-chip" data-suggestion="Create a Grade 5 Science lesson plan">Create a Grade 5 Science lesson plan</button>
+      <button type="button" class="ai-suggestion-chip" data-suggestion="Make 10 MCQs about photosynthesis">Make 10 MCQs about photosynthesis</button>
+      <button type="button" class="ai-suggestion-chip" data-suggestion="Explain fractions in simple words">Explain fractions in simple words</button>
+      <button type="button" class="ai-suggestion-chip" data-suggestion="Create an English grammar activity">Create an English grammar activity</button>
+    </div>
+  </div>
+
+  <!-- Loading Status Bar -->
+  <div id="aiAssistantStatus"
+       style="display:none;align-items:center;gap:6px;padding:6px 16px;font-size:11px;
+              color:var(--text-muted);background:var(--surface-1);border-top:1px solid var(--border);">
+    <i class="ti ti-robot" style="font-size:12px;flex-shrink:0;"></i>
+    <span>AI is thinking...</span>
   </div>
 
   <!-- Input Area -->
   <div style="padding:12px 16px;border-top:1px solid var(--border);background:var(--surface-2);
-              display:flex;gap:8px;flex-shrink:0;">
-    <input type="text"
-           id="aiAssistantInput"
-           placeholder="Ask anything..."
-           class="form-control"
-           style="border-radius:var(--radius-lg);font-size:13px;padding:10px 14px;
-                  border:1px solid var(--border);outline:none;flex:1;"
-           aria-label="AI Assistant message input" />
+              display:flex;gap:8px;align-items:flex-end;flex-shrink:0;">
+    <textarea id="aiAssistantInput"
+              rows="1"
+              placeholder="Ask me about lesson plans, assignments, quizzes, or explanations..."
+              class="form-control"
+              style="border-radius:var(--radius-lg);font-size:13px;padding:10px 14px;
+                     border:1px solid var(--border);outline:none;flex:1;resize:none;
+                     background:var(--surface-2);color:var(--text-primary);line-height:1.4;"
+              aria-label="AI Assistant message input"></textarea>
     <button id="aiAssistantSend"
             type="button"
             class="btn"
             style="background:var(--srsp-accent);color:#fff;border:none;padding:10px 16px;
                    border-radius:var(--radius-lg);font-size:13px;font-weight:500;cursor:pointer;
-                   display:flex;align-items:center;gap:4px;transition:background 0.2s;">
+                   display:flex;align-items:center;gap:4px;transition:background 0.2s;flex-shrink:0;">
       <i class="ti ti-send" style="font-size:16px;"></i>
     </button>
   </div>

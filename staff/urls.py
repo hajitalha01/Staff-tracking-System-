@@ -12,4 +12,5 @@ urlpatterns = [
     path('emergency/', views.send_emergency_alert, name='staff_emergency'),
     path('history/', views.history, name='staff_history'),
     path('location-change-request/', views.location_change_request, name='staff_location_change_request'),
+    path('ai-assistant/api/', views.ai_assistant_api, name='staff_ai_assistant_api'),
 ]

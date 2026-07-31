@@ -12,6 +12,7 @@ from django.db.models import Count, Q, Sum
 from datetime import timedelta
 from .face_verification import verify_faces
 from .geofence import is_inside_geofence, haversine_distance, GEOFENCE_RADIUS
+from .ai.assistant_service import process_teacher_question
 
 logger = logging.getLogger(__name__)
 
@@ -643,3 +644,40 @@ def location_change_request(request):
         'message': 'Your location change request has been submitted successfully.',
         'request_id': req.id,
     })
+
+
+@login_required
+def ai_assistant_api(request):
+    if request.method != 'POST':
+        return JsonResponse({
+            'success': False,
+            'answer': 'Method not allowed.',
+        }, status=405)
+
+    if request.user.role not in ('Field Staff', 'Teacher'):
+        return JsonResponse({
+            'success': False,
+            'answer': 'You are not authorized to use the AI Teacher Assistant.',
+        }, status=403)
+
+    try:
+        data = json.loads(request.body or b'')
+    except json.JSONDecodeError:
+        data = {}
+
+    question = (data.get('question') or '').strip() if isinstance(data, dict) else ''
+    if not question:
+        return JsonResponse({
+            'success': False,
+            'answer': 'Please enter a question first.',
+        }, status=400)
+
+    try:
+        result = process_teacher_question(request.user, question)
+        return JsonResponse(result)
+    except Exception:
+        logger.exception('AI Teacher Assistant failed for user %s', request.user.id)
+        return JsonResponse({
+            'success': False,
+            'answer': 'Sorry, something went wrong. Please try again.',
+        }, status=500)
