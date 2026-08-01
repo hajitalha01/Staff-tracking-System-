@@ -74,19 +74,19 @@ def credential_slots():
     Return the ordered list of configured Gemini credentials.
 
     Each item is a (slot, api_key) tuple where `slot` is a safe label:
-    '1'..'6' for GEMINI_API_KEY_1..GEMINI_API_KEY_6. Empty/unconfigured
-    slots are skipped. As a compatibility fallback, when none of the six
-    slots are configured the legacy GEMINI_API_KEY is returned as slot '0'.
+    '0' for the legacy GEMINI_API_KEY and '1'..'6' for
+    GEMINI_API_KEY_1..GEMINI_API_KEY_6. Empty/unconfigured variables are
+    skipped, preserving the configured order, so every populated variable
+    is detected. Keys are never printed, logged, or exposed.
     """
     slots = []
+    legacy = (settings.GEMINI_API_KEY or '').strip()
+    if legacy:
+        slots.append(('0', legacy))
     for index in range(1, 7):
         key = (getattr(settings, 'GEMINI_API_KEY_%d' % index, '') or '').strip()
         if key:
             slots.append((str(index), key))
-    if not slots:
-        legacy = (settings.GEMINI_API_KEY or '').strip()
-        if legacy:
-            slots.append(('0', legacy))
     return slots
 
 
